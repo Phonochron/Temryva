@@ -208,8 +208,10 @@ final class PreviewUITests: XCTestCase {
     let remaining = app.textFields["task-remaining-minutes"].firstMatch
     visible(remaining)
     XCTAssertEqual(remaining.value as? String, "0")
-    remaining.tap()
+    // SwiftUI exposes the entire labeled row as the field. Focus the value at its trailing edge.
+    remaining.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
     remaining.typeText(XCUIKeyboardKey.delete.rawValue + "30")
+    XCTAssertEqual(remaining.value as? String, "30")
     app.buttons["Save"].tap()
     visible(manage)
     manage.tap()
