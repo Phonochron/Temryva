@@ -28,26 +28,8 @@ Draft edits and Discard never write to SwiftData. Apply rejects an outdated base
 
 ## Verification
 
-| Check | Status |
-|---|---|
-| Swift core compilation and 11 XCTest cases | PASS on Windows / Swift 6.4.2 |
-| Normal schedule, no overlap, blocked time, capacity proof | PASS |
-| EDF/priority behavior, boundaries, short tails, no time, outside horizon, overdue | PASS |
-| Determinism, DST, scenario isolation/revision guard, Codable round trip | PASS |
-| Xcode build, signing, iPhone Simulator | NOT RUN: macOS unavailable |
-| Two SwiftData persistence/Apply integration tests | AUTHORED, NOT RUN |
-| Accessibility, Dynamic Type and UI flows | Source uses native controls; manual checks NOT RUN |
-| 100-task generation <=2 seconds on reference iOS device | NOT MEASURED |
-| Three student usability sessions | NOT RUN |
+[Phase 4.1 run 48966672121](https://github.com/Phonochron/Temryva/actions/runs/48966672121) verified native ARM64 build and launch, 11 core tests, two SwiftData tests, one XCUITest and two in-place upgrade probes. The nine screenshots cover eight UI targets. The approved schedule and input matched across simulator versions 0.1.0 and 0.2.0. The [Phase 4 report](phase-4-report.md) preserves the workflow and artifact evidence.
 
-Core tests check multiple generated workloads; this is deterministic invariant testing, not an exhaustive proof. JSON round-trip tests do not establish SwiftData disk durability.
+Eleven core tests passed historically on Windows. A later Windows toolchain attempt could not execute tests. See README.md and the Phase 0?1 report for the distinction.
 
-## First Mac verification
-
-1. Build and run on iPhone Simulator. Resolve platform/compiler issues before extending features.
-2. Run the app test scheme and `swift test`; verify save, terminate and reopen the app manually.
-3. Exercise normal planning, a blocked hour, overload, add capacity in What-if, Discard, Apply and progress/stale-plan flows.
-4. Verify accessibility labels, large text, scrolling and time-zone changes. Record simulator/device, OS and Xcode versions.
-5. Measure a 100-task plan in a release build. Add a benchmark result only after measurement.
-
-The supplied product definition is a proposed baseline. Competitor comparisons, effort estimates and market differentiation were not researched or validated during implementation. Check the university rubric before adding backend functionality; the current MVP is intentionally local-only.
+Core deterministic fixtures are finite. Populate and verify end-to-end planner and scenario flows, save failure, time zone changes, accessibility, Dynamic Type and actual offline operation in later phases. The proposed 100-task target remains unmeasured. Latest Appetize execution and physical-device upgrade remain unverified. Usability and competitor research were not performed. See spec.md, plan.md and tasks.md for acceptance, benchmark conditions and follow-up work.

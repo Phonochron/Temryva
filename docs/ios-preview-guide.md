@@ -14,6 +14,8 @@ In [run 48966672121](https://github.com/Phonochron/Temryva/actions/runs/48966672
 
 ## GitHub Actions
 
+The [Phase 4.1 run](https://github.com/Phonochron/Temryva/actions/runs/48966672121) is the current native baseline. Phase 5 updates the development documentation only.
+
 [Verified run 48961493489](https://github.com/Phonochron/Temryva/actions/runs/48961493489) produced nine 1206 × 2622 PNGs on iPhone 16 Pro with iOS 18.6. Compare the two 01-planner.png files first. The [report](phase-3-report.md) lists all four downloads and the visual checks. Trigger a new run if the artifacts expire.
 
 Open [iOS Simulator Preview](https://github.com/Phonochron/Temryva/actions/workflows/ios-preview.yml), choose **Run workflow**, select main and confirm. Open the new run and check its SHA and simulator-build steps.

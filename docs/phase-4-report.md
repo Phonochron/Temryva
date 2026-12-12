@@ -14,7 +14,7 @@ The tracked project uses MARKETING_VERSION 0.1.0 at baseline. No separate releas
 
 ## Data and bundle identity
 
-The current bundle identifier is `com.example.AdaptiveStudyPlanner`. Retaining it preserves the install identity when the signing team and entitlements match. SwiftData still uses the default local configuration and StoredPlanner schema. The module rename and existing-store upgrade remain untested. To verify an upgrade, install the baseline on a disposable simulator, save a course and schedule, then install the new product over it without uninstalling. Relaunch and compare the persisted records.
+The current bundle identifier is `com.example.AdaptiveStudyPlanner`. Retaining it preserves the install identity when the signing team and entitlements match. SwiftData still uses the default local configuration and StoredPlanner schema. The module rename and in-place upgrade passed with populated data in the disposable simulator documented below. Physical-device upgrade remains unverified.
 
 Changing to `dev.phonochron.temryva` would create a separate installation and sandbox. The old SwiftData store would remain in the old app's container. Retaining the identifier is the simplest way to keep access. If a new identifier is required and existing data matters, implement and verify export/import before retiring the old app. Physical devices need signing and provisioning for the new identifier. Review Appetize record and update behavior separately. Test targets would still need a host and UI target that resolve to the migrated app.
 

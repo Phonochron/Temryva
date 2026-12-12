@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased documentation
+
+- Add the constitution, specification, technical plan, task backlog and project-specific agent skills.
+
 ## 0.2.0 (simulator preview)
 
 - Introduce the Temryva display name and planner title.
