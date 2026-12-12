@@ -32,8 +32,8 @@ jobs:
         run: |
           set -o pipefail
           swift package resolve 2>&1 | tee build-logs/swift-resolve.log
-          xcodebuild -resolvePackageDependencies -project AdaptiveStudyPlanner.xcodeproj \
-            -scheme AdaptiveStudyPlanner 2>&1 | tee build-logs/xcode-resolve.log
+          xcodebuild -resolvePackageDependencies -project Temryva.xcodeproj \
+            -scheme Temryva 2>&1 | tee build-logs/xcode-resolve.log
 
       - name: Test Swift package
         run: |
@@ -44,22 +44,25 @@ jobs:
       - name: Build iOS Simulator app
         run: |
           set -o pipefail
-          xcodebuild build -project AdaptiveStudyPlanner.xcodeproj \
-            -scheme AdaptiveStudyPlanner -configuration Debug \
+          xcodebuild build -project Temryva.xcodeproj \
+            -scheme Temryva -configuration Debug \
             -destination 'generic/platform=iOS Simulator' \
-            -derivedDataPath "$RUNNER_TEMP/aerunvi-derived-data" \
+            -derivedDataPath "$RUNNER_TEMP/temryva-derived-data" \
             ARCHS=arm64 ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO 2>&1 | tee build-logs/xcode-build.log
 
       - name: Validate and package app
         run: |
           set -euo pipefail
-          app="$RUNNER_TEMP/aerunvi-derived-data/Build/Products/Debug-iphonesimulator/AdaptiveStudyPlanner.app"
+          app="$RUNNER_TEMP/temryva-derived-data/Build/Products/Debug-iphonesimulator/Temryva.app"
           echo "APP=$app" >> "$GITHUB_ENV"
           test -d "$app"
           test -f "$app/Info.plist"
           executable=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Info.plist")
-          test "$executable" = AdaptiveStudyPlanner
+          test -n "$executable"
+          display_name=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleDisplayName' "$app/Info.plist")
+          echo "Application display name: $display_name"
+          test "$display_name" = Temryva
           test -f "$app/$executable"
           lipo "$app/$executable" -verify_arch arm64
           {
@@ -69,14 +72,14 @@ jobs:
           } | tee build-logs/bundle-validation.log
           xcrun vtool -show-build "$app/$executable" | grep -Eq 'platform (IOSSIMULATOR|7)'
           mkdir -p artifact
-          ditto -c -k --sequesterRsrc --keepParent "$app" artifact/AdaptiveStudyPlanner.zip
-          unzip -t artifact/AdaptiveStudyPlanner.zip
+          ditto -c -k --sequesterRsrc --keepParent "$app" artifact/Temryva.zip
+          unzip -t artifact/Temryva.zip
 
       - name: Upload simulator app
         uses: actions/upload-artifact@v7.0.2
         with:
-          name: AdaptiveStudyPlanner-iOS-Simulator
-          path: artifact/AdaptiveStudyPlanner.zip
+          name: Temryva-iOS-Simulator
+          path: artifact/Temryva.zip
           if-no-files-found: error
 
       - name: Discover and boot iPhone
@@ -109,9 +112,9 @@ jobs:
       - name: Run hosted persistence tests
         timeout-minutes: 7
         run: |
-          bash scripts/ios/test.sh AdaptiveStudyPlannerTests
+          bash scripts/ios/test.sh TemryvaTests
           for method in testDiskReloadAndDiscardDoNotLoseData testApplyPersistsInputAndScheduleTogether; do
-            grep -E "Test Case .*PersistenceTests.*$method.* passed" results/AdaptiveStudyPlannerTests.log
+            grep -E "Test Case .*PersistenceTests.*$method.* passed" results/TemryvaTests.log
           done
 
       - name: Navigate and capture screens
@@ -121,7 +124,7 @@ jobs:
           python3 scripts/ios/preview.py capture > build-logs/capture.log 2>&1 &
           watcher=$!
           trap 'kill "$watcher" 2>/dev/null || true' EXIT
-          bash scripts/ios/test.sh PreviewUITests
+          bash scripts/ios/test.sh TemryvaUITests
 
       - name: Validate PNGs and record coverage
         if: always() && steps.launch.outcome == 'success'
@@ -133,7 +136,7 @@ jobs:
         run: |
           trap 'xcrun simctl shutdown "$UDID"' EXIT
           xcrun simctl spawn "$UDID" log show --last 25m --style compact \
-            --predicate 'process == "AdaptiveStudyPlanner" OR eventMessage CONTAINS "AdaptiveStudyPlanner"' \
+            --predicate 'process == "Temryva" OR eventMessage CONTAINS "Temryva"' \
             > build-logs/runtime.log 2>&1
 
       - name: Upload screenshots

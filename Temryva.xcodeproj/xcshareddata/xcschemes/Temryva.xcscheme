@@ -3,17 +3,17 @@
   <BuildAction parallelizeBuildables="YES" buildImplicitDependencies="YES">
     <BuildActionEntries>
       <BuildActionEntry buildForTesting="YES" buildForRunning="YES" buildForProfiling="YES" buildForArchiving="YES" buildForAnalyzing="YES">
-        <BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="000000000000000000000006" BuildableName="AdaptiveStudyPlanner.app" BlueprintName="AdaptiveStudyPlanner" ReferencedContainer="container:AdaptiveStudyPlanner.xcodeproj"/>
+        <BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="000000000000000000000006" BuildableName="Temryva.app" BlueprintName="Temryva" ReferencedContainer="container:Temryva.xcodeproj"/>
       </BuildActionEntry>
     </BuildActionEntries>
   </BuildAction>
   <TestAction buildConfiguration="Debug" selectedDebuggerIdentifier="Xcode.DebuggerFoundation.Debugger.LLDB" selectedLauncherIdentifier="Xcode.IDEFoundation.Launcher.LLDB" shouldUseLaunchSchemeArgsEnv="NO">
     <Testables>
       <TestableReference skipped="NO">
-        <BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="000000000000000000000007" BuildableName="AdaptiveStudyPlannerTests.xctest" BlueprintName="AdaptiveStudyPlannerTests" ReferencedContainer="container:AdaptiveStudyPlanner.xcodeproj"/>
+        <BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="000000000000000000000007" BuildableName="TemryvaTests.xctest" BlueprintName="TemryvaTests" ReferencedContainer="container:Temryva.xcodeproj"/>
       </TestableReference>
       <TestableReference skipped="NO">
-        <BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="000000000000000000000060" BuildableName="PreviewUITests.xctest" BlueprintName="PreviewUITests" ReferencedContainer="container:AdaptiveStudyPlanner.xcodeproj"/>
+        <BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="000000000000000000000060" BuildableName="TemryvaUITests.xctest" BlueprintName="TemryvaUITests" ReferencedContainer="container:Temryva.xcodeproj"/>
       </TestableReference>
     </Testables>
     <EnvironmentVariables>
@@ -22,12 +22,12 @@
   </TestAction>
   <LaunchAction buildConfiguration="Debug" selectedDebuggerIdentifier="Xcode.DebuggerFoundation.Debugger.LLDB" selectedLauncherIdentifier="Xcode.IDEFoundation.Launcher.LLDB" launchStyle="0" useCustomWorkingDirectory="NO" ignoresPersistentStateOnLaunch="NO" debugServiceExtension="internal" allowLocationSimulation="YES">
     <BuildableProductRunnable runnableDebuggingMode="0">
-      <BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="000000000000000000000006" BuildableName="AdaptiveStudyPlanner.app" BlueprintName="AdaptiveStudyPlanner" ReferencedContainer="container:AdaptiveStudyPlanner.xcodeproj"/>
+      <BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="000000000000000000000006" BuildableName="Temryva.app" BlueprintName="Temryva" ReferencedContainer="container:Temryva.xcodeproj"/>
     </BuildableProductRunnable>
   </LaunchAction>
   <ProfileAction buildConfiguration="Release" shouldUseLaunchSchemeArgsEnv="YES" savedToolIdentifier="" useCustomWorkingDirectory="NO" debugServiceExtension="internal">
     <BuildableProductRunnable runnableDebuggingMode="0">
-      <BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="000000000000000000000006" BuildableName="AdaptiveStudyPlanner.app" BlueprintName="AdaptiveStudyPlanner" ReferencedContainer="container:AdaptiveStudyPlanner.xcodeproj"/>
+      <BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="000000000000000000000006" BuildableName="Temryva.app" BlueprintName="Temryva" ReferencedContainer="container:Temryva.xcodeproj"/>
     </BuildableProductRunnable>
   </ProfileAction>
   <AnalyzeAction buildConfiguration="Debug"/>

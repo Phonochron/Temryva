@@ -1,4 +1,4 @@
-# Adaptive Study Planner
+# Temryva
 
 An offline iPhone planner that compares academic workload with available study time. Swift 6, SwiftUI, SwiftData; iOS 17 minimum. No third-party runtime dependencies.
 
@@ -6,8 +6,8 @@ The [Phase 1 build](https://github.com/Phonochron/Aerunvi-02/actions/runs/489540
 
 ## Run on macOS
 
-1. Open `AdaptiveStudyPlanner.xcodeproj` in Xcode 16 or newer with an installed iOS Simulator runtime.
-2. Select the `AdaptiveStudyPlanner` scheme and an available iPhone Simulator, then Run. Set your development team and a unique bundle identifier if using a physical device.
+1. Open `Temryva.xcodeproj` in Xcode 16 or newer with an installed iOS Simulator runtime.
+2. Select the `Temryva` scheme and an available iPhone Simulator, then Run. Set your development team and a unique bundle identifier if using a physical device.
 3. Choose **Manage tasks and availability**. Add a course, a task and study windows before its deadline; Save.
 4. Generate a 14-day preview, inspect its explanation and Approve it.
 5. In What-if, create a scenario, edit its inputs and compare results. Apply saves both input and schedule; Discard leaves saved data untouched.
@@ -31,7 +31,7 @@ Sources/StudyPlannerCore/   Value models, deterministic scheduler, scenario tran
 Tests/StudyPlannerCoreTests/ Scheduling and state-isolation tests
 App/                        SwiftUI screens and one observable persistence store
 AppTests/                   SwiftData integration tests (Mac only)
-AdaptiveStudyPlanner.xcodeproj/ iOS app, test target and shared scheme
+Temryva.xcodeproj/ iOS app, test target and shared scheme
 docs/implementation.md      Rules, design choices and verification checklist
 ```
 

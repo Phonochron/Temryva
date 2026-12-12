@@ -3,7 +3,7 @@ import StudyPlannerCore
 import SwiftData
 import XCTest
 
-@testable import AdaptiveStudyPlanner
+@testable import Temryva
 
 @MainActor
 final class PersistenceTests: XCTestCase {

@@ -61,7 +61,7 @@ struct PlannerView: View {
               Text("Add courses, tasks and weekly study windows, then generate your first plan.")
             }
           }
-        }.navigationTitle("Study Planner")
+        }.navigationTitle("Temryva")
       }.tabItem { Label("Planner", systemImage: "calendar") }
       ScenarioView(store: store).tabItem { Label("What-if", systemImage: "arrow.triangle.branch") }
       NavigationStack {
