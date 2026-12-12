@@ -2,7 +2,7 @@
 
 An offline iPhone planner that compares academic workload with available study time. Swift 6, SwiftUI, SwiftData; iOS 17 minimum. No third-party runtime dependencies.
 
-The [Phase 1 build](https://github.com/Phonochron/Aerunvi-02/actions/runs/48954054852) passed 11 package tests and produced an ARM64 simulator ZIP. The user confirmed a browser preview. See the [Windows preview guide](docs/ios-preview-guide.md) and [Phase 3 evidence](docs/phase-3-report.md) for automated runtime coverage.
+The [Phase 1 build](https://github.com/Phonochron/Temryva/actions/runs/48954054852) passed 11 package tests and produced an ARM64 simulator ZIP. The user confirmed a browser preview. See the [Windows preview guide](docs/ios-preview-guide.md) and [Phase 3 evidence](docs/phase-3-report.md) for automated runtime coverage.
 
 ## Run on macOS
 

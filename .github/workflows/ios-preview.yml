@@ -9,12 +9,14 @@ permissions:
 jobs:
   simulator-build:
     runs-on: macos-15
-    timeout-minutes: 30
+    timeout-minutes: 45
     defaults:
       run:
         shell: bash
     steps:
       - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
 
       - name: Report toolchain
         run: |
@@ -138,6 +140,10 @@ jobs:
           xcrun simctl spawn "$UDID" log show --last 25m --style compact \
             --predicate 'process == "Temryva" OR eventMessage CONTAINS "Temryva"' \
             > build-logs/runtime.log 2>&1
+
+      - name: Verify the 0.1.0 to 0.2.0 store upgrade
+        timeout-minutes: 20
+        run: bash scripts/ios/upgrade.sh 2>&1 | tee build-logs/upgrade.log
 
       - name: Upload screenshots
         if: always() && steps.launch.outcome == 'success'

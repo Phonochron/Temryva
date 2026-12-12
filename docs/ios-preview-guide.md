@@ -1,8 +1,22 @@
 # Native previews from Windows
 
-[Verified run 48961493489](https://github.com/Phonochron/Aerunvi-02/actions/runs/48961493489) produced nine 1206 × 2622 PNGs on iPhone 16 Pro with iOS 18.6. Compare the two 01-planner.png files first. The [report](phase-3-report.md) lists all four downloads and the visual checks. Trigger a new run if the artifacts expire.
+## Manual Appetize smoke test
 
-Open [iOS Simulator Preview](https://github.com/Phonochron/Aerunvi-02/actions/workflows/ios-preview.yml), choose **Run workflow**, select main and confirm. Open the new run and check its SHA and simulator-build steps.
+Download the [verified Temryva simulator artifact](https://github.com/Phonochron/Temryva/actions/runs/48963457204/artifacts/16612266854) and extract its outer archive. Upload the intact inner `Temryva.zip` to Appetize. Use a disposable preview and an iPhone running iOS 17 or later. [Appetize iOS upload requirements](https://docs.appetize.io/platform/app-management/uploading-apps/ios)
+
+1. Launch and verify the Temryva title and the Planner, What-if and Settings tabs.
+2. Add and save a fictional course, task and study window in Manage tasks and availability.
+3. Generate a preview and verify the feasibility report opens.
+4. Create and discard a What-if draft, then check that the saved inputs still match.
+5. Record the preview identifier, device, runtime and result. Appetize execution is pending.
+
+For the upgrade check, inspect the before and after JSON snapshots and the associated XCTest bundles in `ios-test-results`. The JSON snapshots should match byte for byte. See `upgrade.log` for the installation sequence and simulator container check.
+
+## GitHub Actions
+
+[Verified run 48961493489](https://github.com/Phonochron/Temryva/actions/runs/48961493489) produced nine 1206 × 2622 PNGs on iPhone 16 Pro with iOS 18.6. Compare the two 01-planner.png files first. The [report](phase-3-report.md) lists all four downloads and the visual checks. Trigger a new run if the artifacts expire.
+
+Open [iOS Simulator Preview](https://github.com/Phonochron/Temryva/actions/workflows/ios-preview.yml), choose **Run workflow**, select main and confirm. Open the new run and check its SHA and simulator-build steps.
 
 Sign in to GitHub and download artifacts under the run summary. Extract each outer archive with Explorer.
 

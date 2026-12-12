@@ -6,6 +6,7 @@
 - Rename the native project, scheme, application and test targets.
 - Package the simulator build as Temryva.zip in the Temryva-iOS-Simulator artifact.
 - Add an asset catalog and a separate app icon concept for review.
+- Rename the existing repository to Phonochron/Temryva while preserving its history and application bundle identifier.
 
 ## 0.1.0
 
