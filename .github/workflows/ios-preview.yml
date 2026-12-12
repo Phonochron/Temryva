@@ -1,0 +1,86 @@
+name: iOS Simulator Preview
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  simulator-build:
+    runs-on: macos-15
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Report toolchain
+        run: |
+          set -o pipefail
+          mkdir -p build-logs
+          {
+            uname -m
+            xcodebuild -version
+            swift --version
+            xcodebuild -showsdks
+            xcrun --sdk iphonesimulator --show-sdk-version
+          } 2>&1 | tee build-logs/toolchain.log
+
+      - name: Resolve package dependencies
+        run: |
+          set -o pipefail
+          swift package resolve 2>&1 | tee build-logs/swift-resolve.log
+          xcodebuild -resolvePackageDependencies -project AdaptiveStudyPlanner.xcodeproj \
+            -scheme AdaptiveStudyPlanner 2>&1 | tee build-logs/xcode-resolve.log
+
+      - name: Test Swift package
+        run: |
+          set -o pipefail
+          swift test 2>&1 | tee build-logs/swift-test.log
+
+      - name: Build iOS Simulator app
+        run: |
+          set -o pipefail
+          xcodebuild build -project AdaptiveStudyPlanner.xcodeproj \
+            -scheme AdaptiveStudyPlanner -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/aerunvi-derived-data" \
+            ARCHS=arm64 ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO 2>&1 | tee build-logs/xcode-build.log
+
+      - name: Validate and package app
+        run: |
+          set -euo pipefail
+          app="$RUNNER_TEMP/aerunvi-derived-data/Build/Products/Debug-iphonesimulator/AdaptiveStudyPlanner.app"
+          test -d "$app"
+          test -f "$app/Info.plist"
+          executable=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Info.plist")
+          test "$executable" = AdaptiveStudyPlanner
+          test -f "$app/$executable"
+          lipo -verify_arch arm64 "$app/$executable"
+          {
+            file "$app/$executable"
+            lipo -info "$app/$executable"
+            xcrun vtool -show-build "$app/$executable"
+          } | tee build-logs/bundle-validation.log
+          xcrun vtool -show-build "$app/$executable" | grep -Eq 'platform (IOSSIMULATOR|7)'
+          mkdir -p artifact
+          ditto -c -k --sequesterRsrc --keepParent "$app" artifact/AdaptiveStudyPlanner.zip
+          unzip -t artifact/AdaptiveStudyPlanner.zip
+
+      - name: Upload simulator app
+        uses: actions/upload-artifact@v4
+        with:
+          name: AdaptiveStudyPlanner-iOS-Simulator
+          path: artifact/AdaptiveStudyPlanner.zip
+          if-no-files-found: error
+
+      - name: Upload build logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-preview-logs
+          path: build-logs/
+          if-no-files-found: warn
