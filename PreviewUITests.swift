@@ -198,9 +198,16 @@ final class PreviewUITests: XCTestCase {
     visible(title)
     title.tap()
     title.typeText(" revised")
-    let remaining = app.textFields["Remaining minutes for New assignment revised"]
-    for _ in 0..<3 where !remaining.isHittable { app.swipeUp() }
+    XCTAssertEqual(title.value as? String, "New assignment revised")
+    app.buttons["Save"].tap()
+    visible(manage)
+    manage.tap()
+    let revised = app.buttons["New assignment revised"].firstMatch
+    visible(revised)
+    revised.tap()
+    let remaining = app.textFields["task-remaining-minutes"].firstMatch
     visible(remaining)
+    XCTAssertEqual(remaining.value as? String, "0")
     remaining.tap()
     remaining.typeText(XCUIKeyboardKey.delete.rawValue + "30")
     app.buttons["Save"].tap()
@@ -240,7 +247,6 @@ final class PreviewUITests: XCTestCase {
     discardPreview.tap()
     visible(manage)
     manage.tap()
-    let revised = app.buttons["New assignment revised"].firstMatch
     visible(revised)
     revised.swipeLeft()
     visible(delete)

@@ -50,6 +50,7 @@ struct InputEditor: View {
                 TextField("Minutes", value: $task.remainingMinutes, format: .number)
                   .keyboardType(.numberPad).multilineTextAlignment(.trailing)
                   .accessibilityLabel("Remaining minutes for \(task.title)")
+                  .accessibilityIdentifier("task-remaining-minutes")
               }
               Picker("Priority", selection: $task.priority) {
                 ForEach(Priority.allCases, id: \.self) {
