@@ -1,0 +1,87 @@
+"""Coordinate the selected simulator and the UI test on a disposable macOS runner."""
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import time
+
+logs = Path("build-logs")
+root = Path("screenshots")
+screens = "planner edit-inputs course-management task-management study-availability feasibility-report what-if settings".split()
+
+
+def sim(*args):
+    return subprocess.check_output(["xcrun", "simctl", *args], text=True, timeout=90).strip()
+
+
+def select():
+    inventory = json.loads(sim("list", "-j"))
+    (logs / "inventory.json").write_text(json.dumps(inventory, indent=2))
+    print([t["name"] for t in inventory["devicetypes"] if t["name"].startswith("iPhone")])
+    sdk = subprocess.check_output(["xcrun", "--sdk", "iphonesimulator", "--show-sdk-version"], text=True)
+    runtimes = sorted(inventory["runtimes"], key=lambda r: tuple(map(int, r["version"].split("."))), reverse=True)
+    for runtime in runtimes:
+        if not runtime["name"].startswith("iOS "):
+            continue
+        print(runtime["name"], runtime["isAvailable"])
+        if not runtime["isAvailable"] or not 17 <= int(runtime["version"].split(".")[0]) <= int(sdk.split(".")[0]):
+            continue
+        for device in inventory["devices"].get(runtime["identifier"], []):
+            if device["isAvailable"] and device["name"].startswith("iPhone") and device["state"] == "Shutdown":
+                info = dict(model=device["name"], runtime=runtime["name"], uuid=device["udid"])
+                print(info)
+                (logs / "device.json").write_text(json.dumps(info))
+                with open(os.environ["GITHUB_ENV"], "a") as env:
+                    print("UDID=" + device["udid"], file=env)
+                return
+    sys.exit("No shutdown iPhone with available iOS 17+ runtime. Check inventory.json and selected Xcode SDK.")
+
+
+def capture():
+    udid = os.environ["UDID"]
+    containers = Path.home() / "Library/Developer/CoreSimulator/Devices" / udid / "data/Containers/Data/Application"
+    while True:
+        for request in containers.glob("*/Documents/preview-request.txt"):
+            name = request.read_text()
+            if name not in [f"{i:02}-{s}" for i, s in enumerate(screens, 1)]:
+                sys.exit("Unexpected screen request")
+            for mode in (["light", "dark"] if name == "01-planner" else ["light"]):
+                if mode == "dark":
+                    sim("ui", udid, "appearance", mode)
+                    time.sleep(1)  # Allow the system appearance transition to render.
+                path = root / mode / (name + ".png")
+                path.parent.mkdir(parents=True, exist_ok=True)
+                sim("io", udid, "screenshot", str(path))
+                print(path, flush=True)
+            if name == "01-planner":
+                sim("ui", udid, "appearance", "light")
+            request.unlink()
+        time.sleep(0.2)
+
+
+def manifest():
+    root.mkdir(exist_ok=True)
+    data = dict(commit=os.environ["GITHUB_SHA"], run=os.environ["GITHUB_RUN_ID"],
+                device=json.loads((logs / "device.json").read_text()), screenshots=[],
+                limitations="Draft edits discarded. Report uses initial data. Dark mode requested only for planner.")
+    for i, screen in enumerate(screens, 1):
+        for mode in (["light", "dark"] if i == 1 else ["light"]):
+            name = f"{mode}/{i:02}-{screen}.png"
+            path = root / name
+            row = dict(screen=f"SC-{i:02}", appearance=mode, filename=name, status="missing")
+            data["screenshots"].append(row)
+            if path.exists():
+                row["status"] = "invalid"
+                if path.read_bytes().startswith(b"\x89PNG\r\n\x1a\n"):
+                    check = subprocess.run(["sips", "-s", "format", "png", str(path), "--out",
+                                            os.environ["RUNNER_TEMP"] + "/decoded.png"])
+                    if check.returncode == 0:
+                        row["status"] = "captured"
+    (root / "manifest.json").write_text(json.dumps(data, indent=2))
+    if any(row["status"] != "captured" for row in data["screenshots"]):
+        sys.exit("Incomplete capture. Inspect manifest.json and UI test logs.")
+
+
+if __name__ == "__main__":
+    {"select": select, "capture": capture, "manifest": manifest}[sys.argv[1]]()

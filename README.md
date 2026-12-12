@@ -2,7 +2,7 @@
 
 An offline iPhone planner that compares academic workload with available study time. Swift 6, SwiftUI, SwiftData; iOS 17 minimum. No third-party runtime dependencies.
 
-**Status:** MVP source implemented. The pure Swift core passes Windows tests. The Xcode project, iOS UI, SwiftData disk persistence and Simulator flows are **NOT VERIFIED** until run on a Mac. This is not a completed or submission-ready iOS app yet.
+The [Phase 1 build](https://github.com/Phonochron/Aerunvi-02/actions/runs/48954054852) passed 11 package tests and produced an ARM64 simulator ZIP. The user confirmed a browser preview. See the [Windows preview guide](docs/ios-preview-guide.md) and [Phase 3 evidence](docs/phase-3-report.md) for automated runtime coverage.
 
 ## Run on macOS
 
@@ -11,7 +11,7 @@ An offline iPhone planner that compares academic workload with available study t
 3. Choose **Manage tasks and availability**. Add a course, a task and study windows before its deadline; Save.
 4. Generate a 14-day preview, inspect its explanation and Approve it.
 5. In What-if, create a scenario, edit its inputs and compare results. Apply saves both input and schedule; Discard leaves saved data untouched.
-6. Use Product → Test to run the two SwiftData integration tests. Run `swift test` at the repository root for core tests. Record Xcode/iOS versions and results before calling the MVP verified.
+6. Use Product → Test to run the two SwiftData integration tests and the preview UI test on a disposable simulator. Run `swift test` at the repository root for core tests. Record Xcode/iOS versions and results before calling the MVP verified.
 
 ## Test the core on Windows
 

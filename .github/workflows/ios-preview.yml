@@ -14,12 +14,12 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7.0.1
 
       - name: Report toolchain
         run: |
           set -o pipefail
-          mkdir -p build-logs
+          mkdir -p build-logs results
           {
             uname -m
             xcodebuild -version
@@ -38,7 +38,8 @@ jobs:
       - name: Test Swift package
         run: |
           set -o pipefail
-          swift test 2>&1 | tee build-logs/swift-test.log
+          swift test 2>&1 | tee results/swift-test.log
+          grep -E 'Executed (1[1-9]|[2-9][0-9]+) tests, with 0 failures' results/swift-test.log
 
       - name: Build iOS Simulator app
         run: |
@@ -54,6 +55,7 @@ jobs:
         run: |
           set -euo pipefail
           app="$RUNNER_TEMP/aerunvi-derived-data/Build/Products/Debug-iphonesimulator/AdaptiveStudyPlanner.app"
+          echo "APP=$app" >> "$GITHUB_ENV"
           test -d "$app"
           test -f "$app/Info.plist"
           executable=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Info.plist")
@@ -71,15 +73,87 @@ jobs:
           unzip -t artifact/AdaptiveStudyPlanner.zip
 
       - name: Upload simulator app
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: AdaptiveStudyPlanner-iOS-Simulator
           path: artifact/AdaptiveStudyPlanner.zip
           if-no-files-found: error
 
+      - name: Discover and boot iPhone
+        timeout-minutes: 6
+        run: |
+          python3 scripts/ios/preview.py select 2>&1 | tee build-logs/discovery.log
+          udid=$(plutil -extract uuid raw build-logs/device.json)
+          xcrun simctl bootstatus "$udid" -b 2>&1 | tee build-logs/boot.log
+          xcrun simctl ui "$udid" appearance light
+          xcrun simctl spawn "$udid" defaults write com.apple.Accessibility ReduceMotionEnabled -bool YES
+
+      - name: Install and launch packaged build
+        id: launch
+        run: |
+          exec > >(tee build-logs/launch.log) 2>&1
+          bundle=$(plutil -extract CFBundleIdentifier raw "$APP/Info.plist")
+          xcrun simctl install "$UDID" "$APP"
+          xcrun simctl get_app_container "$UDID" "$bundle" app
+          launch=$(xcrun simctl launch "$UDID" "$bundle")
+          echo "$launch"
+          pid=${launch##* }
+          [[ "$pid" =~ ^[0-9]+$ ]]
+          for second in {1..8}; do
+            sleep 1
+            kill -0 "$pid"
+          done
+          ps -p "$pid" -o pid,etime,comm
+          xcrun simctl terminate "$UDID" "$bundle"
+
+      - name: Run hosted persistence tests
+        timeout-minutes: 7
+        run: |
+          bash scripts/ios/test.sh AdaptiveStudyPlannerTests
+          for method in testDiskReloadAndDiscardDoNotLoseData testApplyPersistsInputAndScheduleTogether; do
+            grep -E "Test Case .*PersistenceTests.*$method.* passed" results/AdaptiveStudyPlannerTests.log
+          done
+
+      - name: Navigate and capture screens
+        if: ${{ !cancelled() && steps.launch.outcome == 'success' }}
+        timeout-minutes: 8
+        run: |
+          python3 scripts/ios/preview.py capture > build-logs/capture.log 2>&1 &
+          watcher=$!
+          trap 'kill "$watcher" 2>/dev/null || true' EXIT
+          bash scripts/ios/test.sh PreviewUITests
+
+      - name: Validate PNGs and record coverage
+        if: always() && steps.launch.outcome == 'success'
+        run: python3 scripts/ios/preview.py manifest
+
+      - name: Collect diagnostics and shut down
+        if: always() && env.UDID != ''
+        timeout-minutes: 2
+        run: |
+          trap 'xcrun simctl shutdown "$UDID"' EXIT
+          xcrun simctl spawn "$UDID" log show --last 25m --style compact \
+            --predicate 'process == "AdaptiveStudyPlanner" OR eventMessage CONTAINS "AdaptiveStudyPlanner"' \
+            > build-logs/runtime.log 2>&1
+
+      - name: Upload screenshots
+        if: always() && steps.launch.outcome == 'success'
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: ios-preview-screenshots
+          path: screenshots/
+          if-no-files-found: error
+
+      - name: Upload tests
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: ios-test-results
+          path: results/
+
       - name: Upload build logs
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: ios-preview-logs
           path: build-logs/

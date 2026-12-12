@@ -4,11 +4,11 @@
  classes = {};
  objectVersion = 56;
  objects = {
-  000000000000000000000001 = {isa = PBXProject; attributes = {LastUpgradeCheck = 1600;}; buildConfigurationList = 000000000000000000000030; compatibilityVersion = "Xcode 14.0"; developmentRegion = en; knownRegions = (en, Base); mainGroup = 000000000000000000000002; packageReferences = (000000000000000000000040); productRefGroup = 000000000000000000000005; projectDirPath = ""; projectRoot = ""; targets = (000000000000000000000006, 000000000000000000000007);};
-  000000000000000000000002 = {isa = PBXGroup; children = (000000000000000000000003, 000000000000000000000004, 000000000000000000000005); sourceTree = "<group>";};
+  000000000000000000000001 = {isa = PBXProject; attributes = {LastUpgradeCheck = 1600;}; buildConfigurationList = 000000000000000000000030; compatibilityVersion = "Xcode 14.0"; developmentRegion = en; knownRegions = (en, Base); mainGroup = 000000000000000000000002; packageReferences = (000000000000000000000040); productRefGroup = 000000000000000000000005; projectDirPath = ""; projectRoot = ""; targets = (000000000000000000000006, 000000000000000000000007, 000000000000000000000060);};
+  000000000000000000000002 = {isa = PBXGroup; children = (000000000000000000000003, 000000000000000000000004, 000000000000000000000005, 000000000000000000000061); sourceTree = "<group>";};
   000000000000000000000003 = {isa = PBXGroup; children = (000000000000000000000010, 000000000000000000000011, 000000000000000000000012, 000000000000000000000013, 000000000000000000000014, 000000000000000000000015); path = App; sourceTree = "<group>";};
   000000000000000000000004 = {isa = PBXGroup; children = (000000000000000000000016); path = AppTests; sourceTree = "<group>";};
-  000000000000000000000005 = {isa = PBXGroup; children = (000000000000000000000008, 000000000000000000000009); name = Products; sourceTree = "<group>";};
+  000000000000000000000005 = {isa = PBXGroup; children = (000000000000000000000008, 000000000000000000000009, 000000000000000000000062); name = Products; sourceTree = "<group>";};
   000000000000000000000006 = {isa = PBXNativeTarget; buildConfigurationList = 000000000000000000000031; buildPhases = (000000000000000000000026, 000000000000000000000028); buildRules = (); dependencies = (); name = AdaptiveStudyPlanner; packageProductDependencies = (000000000000000000000041); productName = AdaptiveStudyPlanner; productReference = 000000000000000000000008; productType = "com.apple.product-type.application";};
   000000000000000000000007 = {isa = PBXNativeTarget; buildConfigurationList = 000000000000000000000032; buildPhases = (000000000000000000000027, 000000000000000000000029); buildRules = (); dependencies = (000000000000000000000045); name = AdaptiveStudyPlannerTests; packageProductDependencies = (000000000000000000000042); productName = AdaptiveStudyPlannerTests; productReference = 000000000000000000000009; productType = "com.apple.product-type.bundle.unit-test";};
   000000000000000000000008 = {isa = PBXFileReference; explicitFileType = wrapper.application; path = AdaptiveStudyPlanner.app; sourceTree = BUILT_PRODUCTS_DIR;};
@@ -49,6 +49,16 @@
   000000000000000000000055 = {isa = XCBuildConfiguration; baseConfigurationReference = 000000000000000000000057; buildSettings = {}; name = Release;};
   000000000000000000000056 = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = App.xcconfig; sourceTree = "<group>";};
   000000000000000000000057 = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Tests.xcconfig; sourceTree = "<group>";};
+  000000000000000000000060 = {isa = PBXNativeTarget; buildConfigurationList = 000000000000000000000065; buildPhases = (000000000000000000000063); buildRules = (); dependencies = (000000000000000000000068); name = PreviewUITests; productName = PreviewUITests; productReference = 000000000000000000000062; productType = "com.apple.product-type.bundle.ui-testing";};
+  000000000000000000000061 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PreviewUITests.swift; sourceTree = "<group>";};
+  000000000000000000000062 = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; path = PreviewUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR;};
+  000000000000000000000063 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (000000000000000000000064); runOnlyForDeploymentPostprocessing = 0;};
+  000000000000000000000064 = {isa = PBXBuildFile; fileRef = 000000000000000000000061;};
+  000000000000000000000065 = {isa = XCConfigurationList; buildConfigurations = (000000000000000000000066, 000000000000000000000067); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release;};
+  000000000000000000000066 = {isa = XCBuildConfiguration; buildSettings = {GENERATE_INFOPLIST_FILE = YES; PRODUCT_NAME = PreviewUITests; PRODUCT_BUNDLE_IDENTIFIER = com.example.PreviewUITests; TEST_TARGET_NAME = AdaptiveStudyPlanner; TARGETED_DEVICE_FAMILY = 1;}; name = Debug;};
+  000000000000000000000067 = {isa = XCBuildConfiguration; buildSettings = {GENERATE_INFOPLIST_FILE = YES; PRODUCT_NAME = PreviewUITests; PRODUCT_BUNDLE_IDENTIFIER = com.example.PreviewUITests; TEST_TARGET_NAME = AdaptiveStudyPlanner; TARGETED_DEVICE_FAMILY = 1;}; name = Release;};
+  000000000000000000000068 = {isa = PBXTargetDependency; target = 000000000000000000000006; targetProxy = 000000000000000000000069;};
+  000000000000000000000069 = {isa = PBXContainerItemProxy; containerPortal = 000000000000000000000001; proxyType = 1; remoteGlobalIDString = 000000000000000000000006; remoteInfo = AdaptiveStudyPlanner;};
  };
  rootObject = 000000000000000000000001;
 }
