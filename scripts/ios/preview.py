@@ -11,7 +11,7 @@ root = Path("screenshots")
 screens = (
     "planner edit-inputs course-management task-management study-availability "
     "feasibility-report what-if settings saved-workload scenario-comparison "
-    "over-capacity-preview approved-schedule"
+    "over-capacity-preview approved-schedule feasible-schedule"
 ).split()
 
 

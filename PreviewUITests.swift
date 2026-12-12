@@ -132,5 +132,116 @@ final class PreviewUITests: XCTestCase {
     visible(manage)
     app.swipeUp()
     XCTAssertTrue(app.staticTexts["No tasks to schedule."].waitForExistence(timeout: 10))
+
+    try verifyWorkloadEdits(manage: manage)
+  }
+
+  private func verifyWorkloadEdits(manage: XCUIElement) throws {
+    app.swipeDown()
+    visible(manage)
+    manage.tap()
+    let course = app.buttons["New course"].firstMatch
+    visible(course)
+    course.swipeLeft()
+    let delete = app.buttons["Delete"].firstMatch
+    visible(delete)
+    delete.tap()
+    let protected = app.alerts["Unable to save"]
+    XCTAssertTrue(protected.staticTexts["Move or delete this course's tasks before deleting the course."]
+      .waitForExistence(timeout: 10))
+    protected.buttons["OK"].tap()
+
+    visible(course)
+    course.tap()
+    let courseName = app.textFields["Course name"].firstMatch
+    visible(courseName)
+    courseName.tap()
+    courseName.typeText(" lab")
+    app.buttons["Save"].tap()
+    visible(manage)
+    manage.tap()
+    let renamed = app.buttons["New course lab"].firstMatch
+    visible(renamed)
+    renamed.tap()
+    visible(courseName)
+    courseName.tap()
+    courseName.typeText(" cancelled")
+    app.buttons["Cancel"].tap()
+    visible(manage)
+    manage.tap()
+    visible(renamed)
+    XCTAssertFalse(app.buttons["New course lab cancelled"].exists)
+
+    let task = app.buttons["New assignment"].firstMatch
+    visible(task)
+    task.tap()
+    let title = app.textFields["Task title"].firstMatch
+    visible(title)
+    title.tap()
+    title.typeText(" revised")
+    let remaining = app.textFields["Remaining minutes for New assignment revised"]
+    for _ in 0..<3 where !remaining.isHittable { app.swipeUp() }
+    visible(remaining)
+    remaining.tap()
+    remaining.typeText(XCUIKeyboardKey.delete.rawValue + "30")
+    app.buttons["Save"].tap()
+    visible(manage)
+    manage.tap()
+    let addWindow = app.buttons["Add study window"]
+    for _ in 0..<3 where !addWindow.isHittable { app.swipeUp() }
+    visible(addWindow)
+    addWindow.tap()
+    let window = app.buttons.matching(NSPredicate(format: "label CONTAINS '18:00'")).firstMatch
+    visible(window)
+    window.tap()
+    let day = app.buttons["availability-weekday"]
+    visible(day)
+    day.tap()
+    // The default task is due tomorrow. Select the next 18:00–20:00 window
+    // with room for a 30-minute session before that deadline.
+    let calendar = Calendar.current
+    let now = Date.now
+    let minutes = calendar.component(.hour, from: now) * 60 + calendar.component(.minute, from: now)
+    let date = minutes < 19 * 60 + 15
+      ? now : try XCTUnwrap(calendar.date(byAdding: .day, value: 1, to: now))
+    let weekday = calendar.weekdaySymbols[calendar.component(.weekday, from: date) - 1]
+    let option = app.buttons[weekday].firstMatch
+    visible(option)
+    option.tap()
+    app.buttons["Save"].tap()
+    let generate = app.buttons["Generate 14-day preview"]
+    visible(generate)
+    generate.tap()
+    let feasible = app.cells.containing(.staticText, identifier: "Fully Scheduled").firstMatch
+    for _ in 0..<3 where !feasible.isHittable { app.swipeUp() }
+    try capture("13-feasible-schedule", showing: feasible)
+    let scheduled = app.cells.containing(.staticText, identifier: "Scheduled").firstMatch
+    XCTAssertTrue(scheduled.staticTexts["30 min"].exists)
+    let discardPreview = app.buttons["Discard preview"]
+    for _ in 0..<3 where !discardPreview.isHittable { app.swipeDown() }
+    visible(discardPreview)
+    discardPreview.tap()
+    visible(manage)
+    manage.tap()
+    let revised = app.buttons["New assignment revised"].firstMatch
+    visible(revised)
+    revised.swipeLeft()
+    visible(delete)
+    delete.tap()
+    visible(renamed)
+    renamed.swipeLeft()
+    visible(delete)
+    delete.tap()
+    app.buttons["Save"].tap()
+    visible(manage)
+    app.terminate()
+    app.launch()
+    visible(manage)
+    manage.tap()
+    visible(app.buttons["Add course"])
+    XCTAssertFalse(renamed.exists)
+    XCTAssertFalse(revised.exists)
+    XCTAssertFalse(app.buttons["Add task"].isEnabled)
+    app.buttons["Cancel"].tap()
   }
 }

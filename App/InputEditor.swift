@@ -75,6 +75,7 @@ struct InputEditor: View {
               Picker("Day", selection: $window.weekday) {
                 ForEach(1...7, id: \.self) { Text(weekday($0)).tag($0) }
               }
+              .accessibilityIdentifier("availability-weekday")
               Stepper(
                 "Start: \(clock(window.startMinute))", value: $window.startMinute, in: 0...1425,
                 step: 15)
