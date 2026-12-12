@@ -76,6 +76,13 @@ public struct PlanningContext: Codable, Equatable, Sendable {
     self.start = start
     self.timeZoneID = timeZoneID
   }
+
+  public func isOnPlanningDay(_ date: Date) -> Bool {
+    guard let zone = TimeZone(identifier: timeZoneID) else { return false }
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = zone
+    return calendar.isDate(start, inSameDayAs: date)
+  }
 }
 
 public struct StudySession: Identifiable, Codable, Equatable, Sendable {

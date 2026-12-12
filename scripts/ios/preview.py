@@ -8,7 +8,10 @@ import time
 
 logs = Path("build-logs")
 root = Path("screenshots")
-screens = "planner edit-inputs course-management task-management study-availability feasibility-report what-if settings".split()
+screens = (
+    "planner edit-inputs course-management task-management study-availability "
+    "feasibility-report what-if settings saved-workload scenario-comparison"
+).split()
 
 
 def sim(*args):
@@ -64,7 +67,7 @@ def manifest():
     root.mkdir(exist_ok=True)
     data = dict(commit=os.environ["GITHUB_SHA"], run=os.environ["GITHUB_RUN_ID"],
                 device=json.loads((logs / "device.json").read_text()), screenshots=[],
-                limitations="Draft edits discarded. Report uses initial data. Dark mode requested only for planner.")
+                limitations="SC-06 shows empty workload. SC-09 and SC-10 use saved fictional data. Dark mode is captured for SC-01.")
     for i, screen in enumerate(screens, 1):
         for mode in (["light", "dark"] if i == 1 else ["light"]):
             name = f"{mode}/{i:02}-{screen}.png"

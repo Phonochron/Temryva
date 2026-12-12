@@ -4,6 +4,119 @@ import XCTest
 import StudyPlannerCore
 
 final class SchedulerTests: XCTestCase {
+  func testPlanningDayUsesSelectedZone() {
+    let midnight = Date(timeIntervalSince1970: 1_893_456_000)
+    let afterMidnight = midnight.addingTimeInterval(60)
+    let beforeMidnight = midnight.addingTimeInterval(-60)
+    XCTAssertFalse(PlanningContext(start: beforeMidnight, timeZoneID: "UTC")
+      .isOnPlanningDay(afterMidnight))
+    XCTAssertTrue(PlanningContext(start: beforeMidnight, timeZoneID: "America/Los_Angeles")
+      .isOnPlanningDay(afterMidnight))
+  }
+
+  func testDeterministicTiesAndCompletedWork() {
+    var input = fixture(minutes: 60, capacity: 120)
+    input.tasks[0].id = UUID(uuidString: "00000000-0000-4000-8000-000000000002")!
+    var first = input.tasks[0]
+    first.id = UUID(uuidString: "00000000-0000-4000-8000-000000000001")!
+    var complete = first
+    complete.id = UUID(uuidString: "00000000-0000-4000-8000-000000000003")!
+    complete.remainingMinutes = 0
+    input.tasks.append(contentsOf: [first, complete])
+    let report = Scheduler.generate(input, context: context)
+    XCTAssertEqual(report.requiredMinutes, 120)
+    XCTAssertEqual(report.sessions.map(\.taskID), [first.id, input.tasks[0].id])
+    input.tasks.reverse()
+    XCTAssertEqual(Scheduler.generate(input, context: context), report)
+    input.tasks = [complete]
+    let empty = Scheduler.generate(input, context: context)
+    XCTAssertEqual(empty.status, .fullyScheduled)
+    XCTAssertEqual(empty.requiredMinutes, 0)
+    XCTAssertTrue(empty.sessions.isEmpty)
+  }
+
+  func testFragmentationIsNotCapacityProof() {
+    var input = fixture(minutes: 60, capacity: 100)
+    let window = input.availability[0]
+    input.availability = [0, 30, 60, 90].map { offset in
+      WeeklyWindow(weekday: window.weekday, startMinute: window.startMinute + offset,
+                   endMinute: window.startMinute + offset + 15)
+    }
+    let report = Scheduler.generate(input, context: context)
+    XCTAssertEqual(report.availableMinutes, 120)
+    XCTAssertEqual(report.unscheduledMinutes, 60)
+    XCTAssertEqual(report.status, .needsAdjustment)
+  }
+
+  func testMultipleCoursesAdjacentWindowsAndCommitment() {
+    var input = fixture(minutes: 60)
+    let secondCourse = Course(name: "Fixture Chemistry")
+    input.courses.append(secondCourse)
+    input.tasks.append(AcademicTask(courseID: secondCourse.id, title: "Lab",
+      deadline: start.addingTimeInterval(180 * 60), minutes: 60))
+    input.tasks[0].deadline = start.addingTimeInterval(60 * 60)
+    let weekday = input.availability[0].weekday
+    input.availability = [
+      WeeklyWindow(weekday: weekday, startMinute: 0, endMinute: 90),
+      WeeklyWindow(weekday: weekday, startMinute: 90, endMinute: 180),
+    ]
+    let blockStart = start.addingTimeInterval(60 * 60)
+    let blockEnd = start.addingTimeInterval(120 * 60)
+    input.commitments = [FixedCommitment(title: "Fixture lecture", start: blockStart, end: blockEnd)]
+    let report = Scheduler.generate(input, context: context)
+    XCTAssertEqual(report.status, .fullyScheduled)
+    XCTAssertEqual(report.requiredMinutes, report.scheduledMinutes + report.unscheduledMinutes)
+    XCTAssertEqual(report.sessions.map(\.taskID), input.tasks.map(\.id))
+    for (session, task) in zip(report.sessions, input.tasks) {
+      XCTAssertGreaterThanOrEqual(session.start, start)
+      XCTAssertLessThanOrEqual(session.end, task.deadline)
+      XCTAssertTrue(session.end <= blockStart || session.start >= blockEnd)
+      XCTAssertTrue((30...60).contains(session.minutes))
+    }
+    XCTAssertEqual(report.sessions.last?.start, blockEnd)
+    let jakarta = PlanningContext(start: start, timeZoneID: "Asia/Jakarta")
+    XCTAssertEqual(Scheduler.generate(input, context: jakarta).status, .overCapacity)
+  }
+
+  func testRejectsInvalidAvailabilityAndWeeklyCommitments() {
+    for invalid in [
+      WeeklyWindow(weekday: 0, startMinute: 0, endMinute: 60),
+      WeeklyWindow(weekday: 1, startMinute: -1, endMinute: 60),
+      WeeklyWindow(weekday: 1, startMinute: 60, endMinute: 1441),
+      WeeklyWindow(weekday: 1, startMinute: 1380, endMinute: 60),
+    ] {
+      var input = fixture()
+      input.availability = [invalid]
+      XCTAssertEqual(Scheduler.generate(input, context: context).status, .invalidInput)
+    }
+    var input = fixture()
+    let from = start.addingTimeInterval(23 * 3600)
+    let to = start.addingTimeInterval(25 * 3600)
+    input.commitments = [FixedCommitment(title: "Night lab", start: from, end: to)]
+    XCTAssertTrue(Scheduler.validate(input, context: context).isEmpty)
+    input.commitments[0].repeatsWeekly = true
+    XCTAssertEqual(Scheduler.generate(input, context: context).status, .invalidInput)
+    input.commitments[0].end = from
+    XCTAssertEqual(Scheduler.generate(input, context: context).status, .invalidInput)
+  }
+
+  func testScenarioComparisonCountsMovedSessionsAndPreservesBaseline() throws {
+    var state = PlannerState()
+    state.input = fixture(minutes: 60, capacity: 120)
+    var draft = ScenarioDraft(state: state, context: context)
+    draft.input.availability[0].startMinute += 30
+    XCTAssertEqual(draft.baseline.context, draft.proposed.context)
+    XCTAssertEqual(draft.baseline.availableMinutes - draft.proposed.availableMinutes, 60)
+    XCTAssertEqual(draft.baseline.scheduledMinutes, draft.proposed.scheduledMinutes)
+    XCTAssertEqual(draft.baseline.unscheduledMinutes, draft.proposed.unscheduledMinutes)
+    XCTAssertEqual(draft.changedSessions, 2)
+    XCTAssertNotEqual(draft.input, state.input)
+    XCTAssertNil(state.approvedPlan)
+    let saved = try draft.applying(to: state)
+    XCTAssertEqual(saved.revision, state.revision + 1)
+    XCTAssertEqual(saved.approvedPlan?.report, draft.proposed)
+  }
+
   // Fixed instant; no dependency on Date.now.
   let start = Date(timeIntervalSince1970: 1_799_712_000)
   var context: PlanningContext { PlanningContext(start: start, timeZoneID: "UTC") }

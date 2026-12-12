@@ -49,7 +49,12 @@ final class PlannerStore {
     try commit(updated)
   }
 
-  func approve(_ report: SchedulerReport) throws {
+  func approve(_ report: SchedulerReport, revision: Int) throws {
+    guard revision == state.revision, report.context.timeZoneID == state.timeZoneID,
+      report.context.isOnPlanningDay(.now)
+    else {
+      throw StoreError.validation("This preview is outdated. Generate a new preview.")
+    }
     guard report.status != .invalidInput else {
       throw StoreError.validation(report.explanations.joined(separator: "\n"))
     }

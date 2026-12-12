@@ -130,7 +130,7 @@ jobs:
 
       - name: Navigate and capture screens
         if: ${{ !cancelled() && steps.launch.outcome == 'success' }}
-        timeout-minutes: 8
+        timeout-minutes: 12
         run: |
           python3 scripts/ios/preview.py capture > build-logs/capture.log 2>&1 &
           watcher=$!

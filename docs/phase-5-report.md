@@ -1,6 +1,6 @@
 # Phase 5 verification report
 
-**PASS for the local documentation and skill baseline.** Publication awaits approval under AGENTS.md.
+**PASS for the local documentation and skill baseline.** Published to main at 886776e34a18cee6a4e13b6bf196b2b1fc2e7b88.
 
 ## Audit and evidence
 

@@ -20,7 +20,7 @@ Keep scheduling logic out of SwiftUI and SwiftData. Pass an explicit start insta
 
 ## User-controlled state
 
-Generate creates a preview. Approve persists the preview only if input revision still matches. Updating input retains the approved plan and marks it stale. Planner also flags plans created before the current day. It never silently regenerates the approved schedule.
+Generate creates a preview. The store approves only if the captured revision, report time zone and planning day still match. Updating input retains the approved plan and marks it stale. Planner also flags plans created outside the current day in the selected planning time zone. It never silently regenerates the approved schedule.
 
 A scenario contains copied input, baseline revision and a fixed planning context. Baseline and proposed metrics use that same context. The baseline comparison is freshly evaluated from current input, rather than comparing against an older plan generated at a different time. Session changes count removed plus added `(task, start, end)` entries; a moved session counts as one removal and one addition.
 

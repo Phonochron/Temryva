@@ -59,10 +59,75 @@ final class PreviewUITests: XCTestCase {
     }
     XCTAssertTrue(app.staticTexts["Scheduled"].waitForExistence(timeout: 10))
     XCTAssertTrue(app.frame.insetBy(dx: 0, dy: 100).contains(app.staticTexts["Scheduled"].frame))
+    XCTAssertTrue(app.staticTexts["No tasks to schedule."].exists)
     try capture("06-feasibility-report", showing: metric)
     app.tabBars.buttons["What-if"].tap()
     try capture("07-what-if", showing: app.buttons["Create scenario"])
     app.tabBars.buttons["Settings"].tap()
     try capture("08-settings", showing: app.navigationBars["Settings"])
+
+    app.tabBars.buttons["Planner"].tap()
+    app.swipeDown()
+    visible(manage)
+    manage.tap()
+    visible(app.buttons["Add course"])
+    app.buttons["Add course"].tap()
+    visible(app.buttons["Add task"])
+    app.buttons["Add task"].tap()
+    app.buttons["Save"].tap()
+    try capture("09-saved-workload", showing: manage)
+    visible(generate)
+    generate.tap()
+    let approve = app.buttons["Approve this plan"]
+    visible(approve)
+    app.swipeUp()
+    XCTAssertTrue(app.staticTexts["Over Capacity"].waitForExistence(timeout: 10))
+    app.swipeDown()
+    visible(approve)
+    approve.tap()
+    XCTAssertTrue(app.buttons["Approve this plan"].waitForNonExistence(timeout: 10))
+    visible(generate)
+    generate.tap()
+    visible(app.buttons["Discard preview"])
+    app.buttons["Discard preview"].tap()
+    app.terminate()
+    app.launch()
+    visible(manage)
+    app.swipeUp()
+    XCTAssertTrue(app.staticTexts["Over Capacity"].waitForExistence(timeout: 10))
+
+    app.tabBars.buttons["What-if"].tap()
+    let create = app.buttons["Create scenario"]
+    visible(create)
+    create.tap()
+    let available = app.cells.containing(.staticText, identifier: "Available minutes").firstMatch
+    try capture("10-scenario-comparison", showing: available)
+    let discard = app.buttons["Discard scenario"]
+    for _ in 0..<3 where !discard.isHittable { app.swipeUp() }
+    visible(discard)
+    discard.tap()
+    visible(create)
+    create.tap()
+    let edit = app.buttons["Edit scenario"]
+    for _ in 0..<3 where !edit.isHittable { app.swipeUp() }
+    visible(edit)
+    edit.tap()
+    let task = app.buttons["New assignment"].firstMatch
+    visible(task)
+    task.tap()
+    let complete = app.buttons["Mark complete"]
+    for _ in 0..<3 where !complete.isHittable { app.swipeUp() }
+    visible(complete)
+    complete.tap()
+    app.buttons["Save"].tap()
+    let apply = app.buttons["Apply scenario"]
+    visible(apply)
+    apply.tap()
+    visible(create)
+    app.terminate()
+    app.launch()
+    visible(manage)
+    app.swipeUp()
+    XCTAssertTrue(app.staticTexts["No tasks to schedule."].waitForExistence(timeout: 10))
   }
 }

@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased documentation
+## Unreleased
+
+- Validate preview revision, time zone and planning day at approval. Show explicit empty workload copy.
+- Extend core, persistence and populated UI regression coverage. Native verification is pending.
+- Propose 0.3.0 for the verified functional milestone. The current preview remains 0.2.0.
 
 - Add the constitution, specification, technical plan, task backlog and project-specific agent skills.
 

@@ -8,7 +8,8 @@ struct ReportView: View {
   var body: some View {
     Section("Feasibility") {
       Label(
-        report.status.rawValue,
+        report.status == .fullyScheduled && input.tasks.allSatisfy(\.isComplete)
+          ? "No tasks to schedule." : report.status.rawValue,
         systemImage: report.status == .fullyScheduled
           ? "checkmark.circle" : "exclamationmark.triangle")
       LabeledContent("Available", value: "\(report.availableMinutes) min")

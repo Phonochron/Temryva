@@ -31,14 +31,11 @@ struct PlannerView: View {
               "Generate creates a preview. Your approved schedule changes only when you approve it."
             ).font(.caption)
           }
-          if let preview, let previewInput {
+          if let preview, let previewInput, let previewRevision {
             Section("Preview actions") {
               Button("Approve this plan") {
                 do {
-                  guard previewRevision == store.state.revision else {
-                    throw ScenarioError.baselineChanged
-                  }
-                  try store.approve(preview)
+                  try store.approve(preview, revision: previewRevision)
                   self.preview = nil
                 } catch { self.error = error.localizedDescription }
               }.disabled(preview.status == .invalidInput)
@@ -47,7 +44,7 @@ struct PlannerView: View {
             ReportView(report: preview, input: previewInput)
           } else if let plan = store.state.approvedPlan {
             if plan.isStale(input: store.state.input, timeZoneID: store.state.timeZoneID)
-              || plan.report.context.start < Calendar.current.startOfDay(for: .now)
+              || !plan.report.context.isOnPlanningDay(.now)
             {
               Section {
                 Label(

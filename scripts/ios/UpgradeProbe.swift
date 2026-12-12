@@ -28,11 +28,12 @@ extension PersistenceTests {
     input.tasks = [task]
     input.availability = [WeeklyWindow(weekday: day, startMinute: 600, endMinute: 720)]
     try store.setTimeZone("UTC")
-    try store.save(input: input)
     let report = Scheduler.generate(input, context: context)
     XCTAssertEqual(report.scheduledMinutes, 60)
     XCTAssertFalse(report.sessions.isEmpty)
-    try store.approve(report)
+    var draft = ScenarioDraft(state: store.state, context: context)
+    draft.input = input
+    try store.apply(draft)
 
     let reopened = try openUpgradeStore().state
     XCTAssertEqual(reopened, store.state)
