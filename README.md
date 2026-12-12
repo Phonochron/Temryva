@@ -11,7 +11,7 @@ The [Phase 1 build](https://github.com/Phonochron/Aerunvi-02/actions/runs/489540
 3. Choose **Manage tasks and availability**. Add a course, a task and study windows before its deadline; Save.
 4. Generate a 14-day preview, inspect its explanation and Approve it.
 5. In What-if, create a scenario, edit its inputs and compare results. Apply saves both input and schedule; Discard leaves saved data untouched.
-6. Use Product → Test to run the two SwiftData integration tests and the preview UI test on a disposable simulator. Run `swift test` at the repository root for core tests. Record Xcode/iOS versions and results before calling the MVP verified.
+6. Run PersistenceTests from the Xcode Test navigator and `swift test` at the repository root. Run the screenshot suite through [iOS Simulator Preview](docs/ios-preview-guide.md). It requires the workflow's capture helper and a disposable simulator.
 
 ## Test the core on Windows
 
