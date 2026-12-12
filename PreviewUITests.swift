@@ -209,8 +209,9 @@ final class PreviewUITests: XCTestCase {
     visible(remaining)
     XCTAssertEqual(remaining.value as? String, "0")
     // SwiftUI exposes the entire labeled row as the field. Focus the value at its trailing edge.
-    remaining.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
-    remaining.typeText(XCUIKeyboardKey.delete.rawValue + "30")
+    let value = remaining.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.5))
+    value.doubleTap()
+    remaining.typeText("30")
     XCTAssertEqual(remaining.value as? String, "30")
     app.buttons["Save"].tap()
     visible(manage)
