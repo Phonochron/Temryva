@@ -49,6 +49,7 @@ run_probe() {
 
 run_probe "$scratch/before" AdaptiveStudyPlanner AdaptiveStudyPlannerTests testSeedUpgradeFixture
 container=$(xcrun simctl get_app_container "$upgrade_device" "$bundle" data)
+echo "Baseline data container: $container"
 cp "$container/Documents/upgrade-before.json" results/
 # XCTest may have already terminated its host. Launch explicitly to verify both installs.
 xcrun simctl launch --terminate-running-process "$upgrade_device" "$bundle"
@@ -57,11 +58,17 @@ xcrun simctl terminate "$upgrade_device" "$bundle"
 xcrun simctl install "$upgrade_device" "$APP"
 installed=$(xcrun simctl get_app_container "$upgrade_device" "$bundle" app)
 test "$(plutil -extract CFBundleShortVersionString raw "$installed/Info.plist")" = 0.2.0
-test "$(xcrun simctl get_app_container "$upgrade_device" "$bundle" data)" = "$container"
+upgraded_container=$(xcrun simctl get_app_container "$upgrade_device" "$bundle" data)
+echo "Upgraded data container: $upgraded_container"
+# CoreSimulator can move the sandbox during install. Check a file from the
+# original container before the new version has had a chance to run.
+cmp results/upgrade-before.json "$upgraded_container/Documents/upgrade-before.json"
+echo "The original snapshot is accessible after installation."
 xcrun simctl launch "$upgrade_device" "$bundle"
 xcrun simctl terminate "$upgrade_device" "$bundle"
 
 run_probe "$scratch/after" Temryva TemryvaTests testVerifyUpgradeFixture
-cp "$container/Documents/upgrade-after.json" results/
+verified_container=$(xcrun simctl get_app_container "$upgrade_device" "$bundle" data)
+cp "$verified_container/Documents/upgrade-after.json" results/
 cmp results/upgrade-before.json results/upgrade-after.json
 echo "Persisted planner and approved schedule match across the in-place upgrade."
