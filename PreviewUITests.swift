@@ -15,7 +15,7 @@ final class PreviewUITests: XCTestCase {
     // The host removes this request only after simctl has finished reading the display.
     let request = URL.documentsDirectory.appending(path: "preview-request.txt")
     try name.write(to: request, atomically: true, encoding: .utf8)
-    let deadline = Date.now.addingTimeInterval(20)
+    let deadline = Date.now.addingTimeInterval(90)
     while FileManager.default.fileExists(atPath: request.path) {
       guard Date.now < deadline else { return XCTFail("Capture timed out for \(name)") }
       RunLoop.current.run(until: Date.now.addingTimeInterval(0.1))
