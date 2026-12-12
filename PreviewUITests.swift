@@ -50,8 +50,13 @@ final class PreviewUITests: XCTestCase {
     visible(generate)
     generate.tap()
     visible(app.buttons["Discard preview"])
-    app.swipeUp()
-    let metric = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Scheduled'")).firstMatch
+    let metric = app.staticTexts["Scheduled"]
+    let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.72))
+    let to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.52))
+    for _ in 0..<3 {
+      if metric.exists && metric.isHittable && metric.frame.midY < app.frame.height * 0.65 { break }
+      from.press(forDuration: 0.1, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.3)
+    }
     try capture("06-feasibility-report", showing: metric)
     app.tabBars.buttons["What-if"].tap()
     try capture("07-what-if", showing: app.buttons["Create scenario"])
