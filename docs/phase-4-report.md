@@ -1,6 +1,6 @@
 # Phase 4 identity migration
 
-**PARTIAL PASS.** Temryva 0.2.0 passed the simulator verification pipeline. The repository rename is verified. Final icon approval, upgrade CI and the Appetize smoke test remain pending.
+**PASS for Phase 4.1 engineering verification.** Appetize runtime confirmation is pending. The provisional icon was approved for 0.2.0. Final visual identity will be reviewed in Phase 7.
 
 | Reference category | Audit and disposition |
 |---|---|
@@ -20,9 +20,9 @@ Changing to `dev.phonochron.temryva` would create a separate installation and sa
 
 ## Repository and icon approvals
 
-The user authorized an in-place rename and retention of the application bundle identifier. The account had administrator permission and the target name returned 404 before the rename. GitHub renamed repository ID 1463914124 to Phonochron/Temryva with main still at `033d23ca92aac13b775e4aa763ce250cef898a89`. The local origin uses the new URL. The Phase 3 and Phase 4 runs and their artifact metadata remained accessible, and the Phase 4 app artifact downloaded successfully from the renamed repository. The icon remains subject to separate approval.
+The user authorized an in-place rename and retention of the application bundle identifier. The account had administrator permission and the target name returned 404 before the rename. GitHub renamed repository ID 1463914124 to Phonochron/Temryva with main still at `033d23ca92aac13b775e4aa763ce250cef898a89`. The local origin uses the new URL. The Phase 3 and Phase 4 runs and their artifact metadata remained accessible, and the Phase 4 app artifact downloaded successfully from the renamed repository. The repository ID, main baseline, and remote were verified after the rename.
 
-The [calendar and progress concept](branding/calendar-progress-concept.png) is an original 1024 × 1024 review image. The catalog contains an unassigned AppIcon slot. The concept is outside the app bundle and the production icon is pending review.
+The approved [calendar and progress concept](branding/calendar-progress-concept.png) is the provisional 0.2.0 icon. Xcode compiled the 1024 ? 1024 PNG. The downloaded bundle contained Assets.car, AppIcon60x60@2x.png at 120 ? 120, and CFBundleIconName AppIcon. The calendar silhouette remained recognizable in local 60, 40 and 20 px previews. The progress bars were less distinct at 20 px.
 
 ## Verification and rollback
 
@@ -37,6 +37,19 @@ All four artifacts were downloaded. The ZIP passed CRC validation. The app Info.
 | [ios-test-results](https://github.com/Phonochron/Temryva/actions/runs/48963457204/artifacts/16612164091) | 563,045 |
 | [ios-preview-logs](https://github.com/Phonochron/Temryva/actions/runs/48963457204/artifacts/16612303167) | 498,979 |
 
-G01–G05 and G07–G13 have evidence for the current branding build, including asset catalog integration with the unassigned icon slot. G06 passed after the in-place repository rename. Persistence tests verify behavior on the new build. The Phase 4.1 upgrade probe builds the pinned 0.1.0 test host, seeds a fictional course, task, availability window and approved 60-minute schedule, and compares snapshots after installing 0.2.0 in the same disposable simulator container. It awaits its first GitHub Actions run. Appetize execution remains unverified.
+## Phase 4.1 regression evidence
+
+[Run 48966672121](https://github.com/Phonochron/Temryva/actions/runs/48966672121) passed on commit `3f28a1c877bbec96b0d5b1ac0c54cf899b4a9983`. Eleven package tests, two SwiftData regression tests, one UI test and both hosted upgrade probes passed. Native ARM64 build, ZIP integrity, installation and launch passed on iPhone 16 Pro with iOS 18.6. The screenshot manifest recorded eight screens and nine PNGs at 1206 ? 2622, including both planner appearances.
+
+The first [run 48965465453](https://github.com/Phonochron/Temryva/actions/runs/48965465453) seeded 0.1.0 but stopped at the upgrade handoff. The successful retry showed that simulator installation changes the absolute sandbox path. The corrected check compares the original snapshot in the relocated directory before launching 0.2.0. The 0.2.0 hosted probe opened the SwiftData store and matched the persisted course, task, availability, and approved 60-minute schedule. No uninstall or store reset occurred. The two downloaded snapshots matched byte for byte and had SHA-256 `9d41889715e83c13aaac95d66a968e21064d934195a372777b7c5e50af711169`.
+
+| Downloaded artifact | Archive bytes |
+|---|---:|
+| [Temryva-iOS-Simulator](https://github.com/Phonochron/Temryva/actions/runs/48966672121/artifacts/16613283300) | 343,777 |
+| [ios-preview-screenshots](https://github.com/Phonochron/Temryva/actions/runs/48966672121/artifacts/16614137524) | 1,659,497 |
+| [ios-test-results](https://github.com/Phonochron/Temryva/actions/runs/48966672121/artifacts/16614177486) | 697,059 |
+| [ios-preview-logs](https://github.com/Phonochron/Temryva/actions/runs/48966672121/artifacts/16613693755) | 511,234 |
+
+The test artifact preserves four XCTest result bundles and both JSON snapshots. The upgrade evidence covers a disposable iOS 18.6 simulator with fictional data. Physical-device upgrades and Appetize execution were not tested. The [Windows preview guide](ios-preview-guide.md) documents the manual Appetize check.
 
 If a published branding commit must be rolled back, revert it with a normal commit and rerun the workflow. Keep the installed app and its store intact. If the repository rename must be reversed, rename the same repository back if the old name is available, restore origin and consumer URLs, and verify the repository ID and Actions history. Do not force push, uninstall the app or reset a user store as a rollback step.

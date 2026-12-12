@@ -2,7 +2,7 @@
 
 ## Manual Appetize smoke test
 
-Download the [verified Temryva simulator artifact](https://github.com/Phonochron/Temryva/actions/runs/48963457204/artifacts/16612266854) and extract its outer archive. Upload the intact inner `Temryva.zip` to Appetize. Use a disposable preview and an iPhone running iOS 17 or later. [Appetize iOS upload requirements](https://docs.appetize.io/platform/app-management/uploading-apps/ios)
+Download the [verified Temryva simulator artifact](https://github.com/Phonochron/Temryva/actions/runs/48966672121/artifacts/16613283300) and extract its outer archive. Upload the intact inner `Temryva.zip` to Appetize. Use a disposable preview and an iPhone running iOS 17 or later. [Appetize iOS upload requirements](https://docs.appetize.io/platform/app-management/uploading-apps/ios)
 
 1. Launch and verify the Temryva title and the Planner, What-if and Settings tabs.
 2. Add and save a fictional course, task and study window in Manage tasks and availability.
@@ -10,7 +10,7 @@ Download the [verified Temryva simulator artifact](https://github.com/Phonochron
 4. Create and discard a What-if draft, then check that the saved inputs still match.
 5. Record the preview identifier, device, runtime and result. Appetize execution is pending.
 
-For the upgrade check, inspect the before and after JSON snapshots and the associated XCTest bundles in `ios-test-results`. The JSON snapshots should match byte for byte. See `upgrade.log` for the installation sequence and simulator container check.
+In [run 48966672121](https://github.com/Phonochron/Temryva/actions/runs/48966672121), both upgrade checks passed. Inspect the before and after JSON snapshots and the associated XCTest bundles in `ios-test-results`. The JSON snapshots should match byte for byte. See `upgrade.log` for the installation sequence and simulator container check.
 
 ## GitHub Actions
 
