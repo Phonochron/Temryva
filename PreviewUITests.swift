@@ -12,7 +12,6 @@ final class PreviewUITests: XCTestCase {
   private func capture(_ name: String, showing element: XCUIElement) throws {
     visible(element)
     XCTAssertEqual(app.state, .runningForeground)
-    guard ProcessInfo.processInfo.environment["PREVIEW_CAPTURE"] == "YES" else { return }
     // The host removes this request only after simctl has finished reading the display.
     let request = URL.documentsDirectory.appending(path: "preview-request.txt")
     try name.write(to: request, atomically: true, encoding: .utf8)
@@ -42,14 +41,17 @@ final class PreviewUITests: XCTestCase {
     let window = app.buttons.matching(NSPredicate(format: "label CONTAINS '18:00'")).firstMatch
     visible(window)
     window.tap()
-    try capture("05-study-availability", showing: app.steppers.firstMatch)
+    app.swipeUp()
+    let start = app.steppers["Start: 18:00"]
+    XCTAssertTrue(start.waitForExistence(timeout: 10))
+    try capture("05-study-availability", showing: start.buttons.firstMatch)
     app.buttons["Cancel"].tap()
     let generate = app.buttons["Generate 14-day preview"]
     visible(generate)
     generate.tap()
     visible(app.buttons["Discard preview"])
     app.swipeUp()
-    let metric = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Scheduled'")).firstMatch
+    let metric = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Scheduled'")).firstMatch
     try capture("06-feasibility-report", showing: metric)
     app.tabBars.buttons["What-if"].tap()
     try capture("07-what-if", showing: app.buttons["Create scenario"])
