@@ -11,6 +11,26 @@ final class PreviewUITests: XCTestCase {
 
   private func capture(_ name: String, showing element: XCUIElement) throws {
     visible(element)
+    try requestCapture(name)
+  }
+
+  private func captureReport(_ name: String, status: String) throws {
+    let label = app.staticTexts[status].firstMatch
+    let viewport = app.frame.insetBy(dx: 0, dy: 100)
+    let middle = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
+    let up = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.43))
+    let down = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.77))
+    for _ in 0..<4 {
+      if label.exists && viewport.contains(label.frame) { break }
+      let target = label.exists && label.frame.midY < viewport.minY ? down : up
+      middle.press(forDuration: 0.1, thenDragTo: target, withVelocity: .slow, thenHoldForDuration: 0.3)
+    }
+    XCTAssertTrue(label.exists)
+    XCTAssertTrue(viewport.contains(label.frame), "Inspect the status before capturing \(name)")
+    try requestCapture(name)
+  }
+
+  private func requestCapture(_ name: String) throws {
     XCTAssertEqual(app.state, .runningForeground)
     // The host removes this request only after simctl has finished reading the display.
     let request = URL.documentsDirectory.appending(path: "preview-request.txt")
@@ -82,8 +102,7 @@ final class PreviewUITests: XCTestCase {
     visible(approve)
     app.swipeUp()
     XCTAssertTrue(app.staticTexts["Over Capacity"].waitForExistence(timeout: 10))
-    let overload = app.cells.containing(.staticText, identifier: "Over Capacity").firstMatch
-    try capture("11-over-capacity-preview", showing: overload)
+    try captureReport("11-over-capacity-preview", status: "Over Capacity")
     app.swipeDown()
     visible(approve)
     approve.tap()
@@ -97,7 +116,7 @@ final class PreviewUITests: XCTestCase {
     visible(manage)
     app.swipeUp()
     XCTAssertTrue(app.staticTexts["Over Capacity"].waitForExistence(timeout: 10))
-    try capture("12-approved-schedule", showing: overload)
+    try captureReport("12-approved-schedule", status: "Over Capacity")
 
     app.tabBars.buttons["What-if"].tap()
     let create = app.buttons["Create scenario"]
@@ -212,9 +231,7 @@ final class PreviewUITests: XCTestCase {
     let generate = app.buttons["Generate 14-day preview"]
     visible(generate)
     generate.tap()
-    let feasible = app.cells.containing(.staticText, identifier: "Fully Scheduled").firstMatch
-    for _ in 0..<3 where !feasible.isHittable { app.swipeUp() }
-    try capture("13-feasible-schedule", showing: feasible)
+    try captureReport("13-feasible-schedule", status: "Fully Scheduled")
     let scheduled = app.cells.containing(.staticText, identifier: "Scheduled").firstMatch
     XCTAssertTrue(scheduled.staticTexts["30 min"].exists)
     let discardPreview = app.buttons["Discard preview"]

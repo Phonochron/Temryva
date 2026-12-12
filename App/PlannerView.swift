@@ -92,6 +92,9 @@ struct PlannerView: View {
       }.tabItem { Label("Settings", systemImage: "gearshape") }
     }
     .environment(\.timeZone, TimeZone(identifier: store.state.timeZoneID) ?? .current)
+    .onChange(of: store.state.revision) {
+      preview = nil
+    }
     .sheet(isPresented: $editing) {
       InputEditor(input: store.state.input) { try store.save(input: $0) }
     }
