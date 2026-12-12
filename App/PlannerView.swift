@@ -35,7 +35,7 @@ struct PlannerView: View {
             Section("Preview actions") {
               Button("Approve this plan") {
                 do {
-                  try store.approve(preview, revision: previewRevision)
+                  try store.approve(preview, input: previewInput, revision: previewRevision)
                   self.preview = nil
                 } catch { self.error = error.localizedDescription }
               }.disabled(preview.status == .invalidInput)

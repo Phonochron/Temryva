@@ -19,8 +19,17 @@ final class PersistenceTests: XCTestCase {
     let revision = store.state.revision
     let report = Scheduler.generate(input, context: store.planningContext())
     XCTAssertNil(store.state.approvedPlan)
-    try store.approve(report, revision: revision)
+    try store.approve(report, input: input, revision: revision)
     let approved = store.state
+    var yesterday = store.planningContext()
+    yesterday.start = yesterday.start.addingTimeInterval(-36 * 3600)
+    let oldReport = Scheduler.generate(input, context: yesterday)
+    XCTAssertThrowsError(try store.approve(oldReport, input: input, revision: revision))
+    var different = input
+    different.tasks[0].remainingMinutes = 30
+    let differentReport = Scheduler.generate(different, context: store.planningContext())
+    XCTAssertThrowsError(try store.approve(differentReport, input: different, revision: revision))
+    XCTAssertEqual(store.state, approved)
 
     var invalid = input
     invalid.courses.removeAll()
@@ -37,15 +46,42 @@ final class PersistenceTests: XCTestCase {
     input.courses.append(Course(name: "Unreferenced course"))
     try store.save(input: input)
     XCTAssertEqual(try PlannerStore(container: container).state.input, input)
-    XCTAssertThrowsError(try store.approve(report, revision: revision))
+    XCTAssertThrowsError(try store.approve(report, input: approved.input, revision: revision))
     let zone = store.state.timeZoneID == "UTC" ? "Asia/Jakarta" : "UTC"
     try store.setTimeZone(zone)
-    XCTAssertThrowsError(try store.approve(report, revision: store.state.revision))
+    XCTAssertThrowsError(try store.approve(report, input: input, revision: store.state.revision))
     XCTAssertEqual(try PlannerStore(container: container).state.approvedPlan, approved.approvedPlan)
     input.tasks.removeAll()
     input.courses.removeAll()
     try store.save(input: input)
     XCTAssertEqual(try PlannerStore(container: container).state.input, input)
+  }
+
+  func testReadOnlyStoreRejectsScenarioSaveAndRetainsDiskState() throws {
+    let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let url = directory.appendingPathComponent("planner.store")
+    let baseline: PlannerState = try {
+      let config = ModelConfiguration(url: url, cloudKitDatabase: .none)
+      let container = try ModelContainer(for: StoredPlanner.self, configurations: config)
+      let store = try PlannerStore(container: container)
+      var draft = ScenarioDraft(state: store.state, context: store.planningContext())
+      draft.input.courses = [Course(name: "Read-only fixture")]
+      try store.apply(draft)
+      return store.state
+    }()
+
+    let readOnly = ModelConfiguration(url: url, allowsSave: false, cloudKitDatabase: .none)
+    let container = try ModelContainer(for: StoredPlanner.self, configurations: readOnly)
+    let store = try PlannerStore(container: container)
+    XCTAssertEqual(store.state, baseline)
+    var draft = ScenarioDraft(state: baseline, context: store.planningContext())
+    draft.input.courses[0].name = "Failed write"
+    XCTAssertThrowsError(try store.apply(draft))
+    XCTAssertEqual(store.state, baseline)
+    let reopened = try ModelContainer(for: StoredPlanner.self, configurations: readOnly)
+    XCTAssertEqual(try PlannerStore(container: reopened).state, baseline)
   }
 
   func testInvalidAndStaleScenarioLeavePersistedStateIntact() throws {
@@ -62,6 +98,44 @@ final class PersistenceTests: XCTestCase {
     let updated = store.state
     XCTAssertThrowsError(try store.apply(draft))
     XCTAssertEqual(try PlannerStore(container: container).state, updated)
+  }
+
+  func testAvailabilityAndCommitmentEditsReopenWithoutReplacingApprovedPlan() throws {
+    let config = ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none)
+    let container = try ModelContainer(for: StoredPlanner.self, configurations: config)
+    let store = try PlannerStore(container: container)
+    let instant = Date(timeIntervalSince1970: 1_893_456_000)
+    let context = PlanningContext(start: instant, timeZoneID: "UTC")
+    try store.setTimeZone("UTC")
+    var draft = ScenarioDraft(state: store.state, context: context)
+    let course = Course(name: "Fixture Physics")
+    draft.input.courses = [course]
+    draft.input.tasks = [AcademicTask(courseID: course.id, title: "Workbook",
+      deadline: instant.addingTimeInterval(24 * 3600), minutes: 60)]
+    draft.input.availability = [WeeklyWindow(weekday: 3, startMinute: 60, endMinute: 240)]
+    draft.input.commitments = [
+      FixedCommitment(title: "Lab", start: instant.addingTimeInterval(3600),
+                      end: instant.addingTimeInterval(7200)),
+      FixedCommitment(title: "Seminar", start: instant.addingTimeInterval(7200),
+                      end: instant.addingTimeInterval(10800), repeatsWeekly: true),
+    ]
+    try store.apply(draft)
+    let seeded = store.state
+    XCTAssertEqual(seeded.approvedPlan?.report.status, .fullyScheduled)
+    XCTAssertEqual(seeded.approvedPlan?.report.scheduledMinutes, 60)
+    XCTAssertEqual(try PlannerStore(container: container).state, seeded)
+    var edits = seeded.input
+    edits.availability[0].endMinute = 270
+    edits.commitments[0].title = "Rescheduled lab"
+    edits.commitments[1].repeatsWeekly = false
+    try store.save(input: edits)
+    XCTAssertEqual(try PlannerStore(container: container).state.input, edits)
+    edits.availability.removeAll()
+    edits.commitments.removeAll()
+    try store.save(input: edits)
+    let reopened = try PlannerStore(container: container).state
+    XCTAssertEqual(reopened.input, edits)
+    XCTAssertEqual(reopened.approvedPlan, seeded.approvedPlan)
   }
 
   func testUnsupportedAndCorruptRecordsAreNotReplaced() throws {

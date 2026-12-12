@@ -82,6 +82,8 @@ final class PreviewUITests: XCTestCase {
     visible(approve)
     app.swipeUp()
     XCTAssertTrue(app.staticTexts["Over Capacity"].waitForExistence(timeout: 10))
+    let overload = app.cells.containing(.staticText, identifier: "Over Capacity").firstMatch
+    try capture("11-over-capacity-preview", showing: overload)
     app.swipeDown()
     visible(approve)
     approve.tap()
@@ -95,6 +97,7 @@ final class PreviewUITests: XCTestCase {
     visible(manage)
     app.swipeUp()
     XCTAssertTrue(app.staticTexts["Over Capacity"].waitForExistence(timeout: 10))
+    try capture("12-approved-schedule", showing: overload)
 
     app.tabBars.buttons["What-if"].tap()
     let create = app.buttons["Create scenario"]
