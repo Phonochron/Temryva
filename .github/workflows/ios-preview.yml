@@ -65,6 +65,15 @@ jobs:
           display_name=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleDisplayName' "$app/Info.plist")
           echo "Application display name: $display_name"
           test "$display_name" = Temryva
+          icon_name=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIcons:CFBundlePrimaryIcon:CFBundleIconName' "$app/Info.plist")
+          test "$icon_name" = AppIcon
+          test -s "$app/Assets.car"
+          icon_metadata=$(sips -g format -g pixelWidth -g pixelHeight \
+            App/Assets.xcassets/AppIcon.appiconset/CalendarProgress.png)
+          echo "$icon_metadata"
+          grep -q 'format: png' <<< "$icon_metadata"
+          grep -q 'pixelWidth: 1024' <<< "$icon_metadata"
+          grep -q 'pixelHeight: 1024' <<< "$icon_metadata"
           test -f "$app/$executable"
           lipo "$app/$executable" -verify_arch arm64
           {
