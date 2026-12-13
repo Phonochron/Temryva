@@ -3,6 +3,9 @@ import XCTest
 @MainActor
 final class PreviewUITests: XCTestCase {
   private let app = XCUIApplication()
+  private var scheduledMetric: XCUIElement {
+    app.descendants(matching: .any).matching(identifier: "report-scheduled-minutes").firstMatch
+  }
 
   private func visible(_ element: XCUIElement) {
     XCTAssertTrue(element.waitForExistence(timeout: 12))
@@ -16,23 +19,23 @@ final class PreviewUITests: XCTestCase {
 
   private func captureReport(_ name: String, status: String, scheduledMinutes: Int? = nil) throws {
     let label = app.staticTexts[status].firstMatch
-    let scheduled = app.cells.containing(.staticText, identifier: "Scheduled").firstMatch
-    let minutes = scheduledMinutes.map { scheduled.staticTexts["\($0) min"] }
+    let metric = scheduledMetric
     let viewport = app.frame.insetBy(dx: 0, dy: 100)
     let middle = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
     let up = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.43))
     let down = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.77))
     for _ in 0..<4 {
       if label.exists && viewport.contains(label.frame),
-        minutes.map({ $0.exists && viewport.contains($0.frame) }) ?? true { break }
+        scheduledMinutes == nil || (metric.exists && viewport.contains(metric.frame)) { break }
       let target = label.exists && label.frame.midY < viewport.minY ? down : up
       middle.press(forDuration: 0.1, thenDragTo: target, withVelocity: .slow, thenHoldForDuration: 0.3)
     }
     XCTAssertTrue(label.exists)
     XCTAssertTrue(viewport.contains(label.frame), "Inspect the status before capturing \(name)")
-    if let minutes {
-      XCTAssertTrue(minutes.exists && viewport.contains(minutes.frame),
+    if let scheduledMinutes {
+      XCTAssertTrue(metric.exists && viewport.contains(metric.frame),
                     "Inspect the scheduled duration before capturing \(name)")
+      XCTAssertEqual(metric.value as? String, "\(scheduledMinutes) min")
     }
     try requestCapture(name)
   }
@@ -77,17 +80,18 @@ final class PreviewUITests: XCTestCase {
     visible(generate)
     generate.tap()
     visible(app.buttons["Discard preview"])
-    let metric = app.cells.containing(.staticText, identifier: "Scheduled").firstMatch
+    let metric = scheduledMetric
     let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.72))
     let to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.52))
     for _ in 0..<2 {
       if metric.exists && metric.frame.midY < app.frame.height * 0.65 { break }
       from.press(forDuration: 0.1, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.3)
     }
-    XCTAssertTrue(app.staticTexts["Scheduled"].waitForExistence(timeout: 10))
-    XCTAssertTrue(app.frame.insetBy(dx: 0, dy: 100).contains(app.staticTexts["Scheduled"].frame))
+    XCTAssertTrue(metric.waitForExistence(timeout: 10))
+    XCTAssertTrue(app.frame.insetBy(dx: 0, dy: 100).contains(metric.frame))
+    XCTAssertEqual(metric.value as? String, "0 min")
     XCTAssertTrue(app.staticTexts["No tasks to schedule."].exists)
-    try capture("06-feasibility-report", showing: metric)
+    try requestCapture("06-feasibility-report")
     app.tabBars.buttons["What-if"].tap()
     try capture("07-what-if", showing: app.buttons["Create scenario"])
     app.tabBars.buttons["Settings"].tap()
@@ -254,6 +258,7 @@ final class PreviewUITests: XCTestCase {
     for _ in 0..<3 where !discardPreview.isHittable { app.swipeDown() }
     visible(discardPreview)
     discardPreview.tap()
+    for _ in 0..<3 where !manage.isHittable { app.swipeDown() }
     visible(manage)
     manage.tap()
     visible(revised)
