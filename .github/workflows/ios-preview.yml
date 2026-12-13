@@ -69,7 +69,7 @@ jobs:
           test "$icon_name" = AppIcon
           test -s "$app/Assets.car"
           icon_metadata=$(sips -g format -g pixelWidth -g pixelHeight \
-            App/Assets.xcassets/AppIcon.appiconset/CalendarProgress.png)
+            App/Assets.xcassets/AppIcon.appiconset/TemryvaMonogram.png)
           echo "$icon_metadata"
           grep -q 'format: png' <<< "$icon_metadata"
           grep -q 'pixelWidth: 1024' <<< "$icon_metadata"
@@ -100,7 +100,6 @@ jobs:
           udid=$(plutil -extract uuid raw build-logs/device.json)
           xcrun simctl bootstatus "$udid" -b 2>&1 | tee build-logs/boot.log
           xcrun simctl ui "$udid" appearance light
-          xcrun simctl spawn "$udid" defaults write com.apple.Accessibility ReduceMotionEnabled -bool YES
 
       - name: Install and launch packaged build
         id: launch
@@ -130,7 +129,7 @@ jobs:
 
       - name: Navigate and capture screens
         if: ${{ !cancelled() && steps.launch.outcome == 'success' }}
-        timeout-minutes: 12
+        timeout-minutes: 16
         run: |
           python3 scripts/ios/preview.py capture > build-logs/capture.log 2>&1 &
           watcher=$!

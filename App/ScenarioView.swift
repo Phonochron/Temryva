@@ -3,6 +3,8 @@ import SwiftUI
 
 struct ScenarioView: View {
   @Bindable var store: PlannerStore
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.dynamicTypeSize) private var typeSize
   @State private var draft: ScenarioDraft?
   @State private var editing = false
   @State private var error: String?
@@ -13,11 +15,11 @@ struct ScenarioView: View {
         if let draft {
           let proposed = draft.proposed
           Section("Compare at the same planning start") {
-            metric("Available minutes", draft.baseline.availableMinutes, proposed.availableMinutes)
-            metric("Required minutes", draft.baseline.requiredMinutes, proposed.requiredMinutes)
-            metric("Scheduled minutes", draft.baseline.scheduledMinutes, proposed.scheduledMinutes)
+            metric("Available minutes", draft.baseline.availableMinutes, proposed.availableMinutes, unit: "min")
+            metric("Required minutes", draft.baseline.requiredMinutes, proposed.requiredMinutes, unit: "min")
+            metric("Scheduled minutes", draft.baseline.scheduledMinutes, proposed.scheduledMinutes, unit: "min")
             metric(
-              "Unscheduled minutes", draft.baseline.unscheduledMinutes, proposed.unscheduledMinutes)
+              "Unscheduled minutes", draft.baseline.unscheduledMinutes, proposed.unscheduledMinutes, unit: "min")
             metric(
               "Fully scheduled tasks", draft.baseline.fullyScheduledTasks,
               proposed.fullyScheduledTasks)
@@ -25,8 +27,9 @@ struct ScenarioView: View {
             LabeledContent("Sessions added or removed", value: "\(draft.changedSessions)")
             Text(
               "Baseline: \(draft.baseline.status.rawValue) → Proposed: \(proposed.status.rawValue)"
-            ).font(.caption)
+            ).font(.subheadline.weight(.semibold))
           }
+          .listRowBackground(FieldNotes.surface)
           Section("Draft actions") {
             Button("Edit scenario") { editing = true }
             Button("Apply scenario") {
@@ -34,25 +37,37 @@ struct ScenarioView: View {
                 try store.apply(draft)
                 self.draft = nil
               } catch { self.error = error.localizedDescription }
-            }.disabled(
+            }
+            .buttonStyle(FieldNotesPrimaryAction())
+            .disabled(
               proposed.status == .invalidInput || draft.baselineRevision != store.state.revision)
-            Button("Discard scenario", role: .cancel) { self.draft = nil }
+            Button("Discard scenario", role: .cancel) {
+              withAnimation(reduceMotion ? nil : FieldNotes.transition) { self.draft = nil }
+            }
             if draft.baselineRevision != store.state.revision {
-              Text("Baseline changed. Discard and start a new scenario.")
+              FieldNotesStatus(title: "Baseline changed. Discard and start a new scenario.",
+                               symbol: "exclamationmark.circle", color: FieldNotes.warning)
             }
           }
+          .listRowBackground(FieldNotes.surface)
           ReportView(report: proposed, input: draft.input)
         } else {
           Section {
-            Text(
-              "Explore changes to workload, deadlines and availability without changing saved data."
-            )
+            FieldNotesMasthead(eyebrow: "A DRAFT WORKSPACE", title: "Try a different week",
+                               detail: "Compare changes before applying them to your plan.")
+              .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
+              .listRowBackground(Color.clear)
             Button("Create scenario", systemImage: "plus") {
-              draft = ScenarioDraft(state: store.state, context: store.planningContext())
+              let next = ScenarioDraft(state: store.state, context: store.planningContext())
+              withAnimation(reduceMotion ? nil : FieldNotes.transition) { draft = next }
             }
+            .buttonStyle(FieldNotesPrimaryAction())
+            .listRowBackground(FieldNotes.surface)
           }
         }
-      }.navigationTitle("What-if")
+      }
+        .fieldNotesList()
+        .navigationTitle("What-if")
         .sheet(isPresented: $editing) {
           if let draft {
             InputEditor(input: draft.input) { input in
@@ -75,7 +90,33 @@ struct ScenarioView: View {
     }
   }
 
-  private func metric(_ title: String, _ baseline: Int, _ proposed: Int) -> some View {
-    LabeledContent(title, value: "\(baseline) → \(proposed)")
+  private func metric(_ title: String, _ baseline: Int, _ proposed: Int, unit: String = "") -> some View {
+    let delta = proposed - baseline
+    let signed = delta > 0 ? "+\(delta)" : "\(delta)"
+    let layout = typeSize.isAccessibilitySize
+      ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+      : AnyLayout(HStackLayout(alignment: .top, spacing: 12))
+    let suffix = unit.isEmpty ? "" : " " + unit
+    return VStack(alignment: .leading, spacing: 8) {
+      Text(title).font(.subheadline.weight(.semibold))
+      layout {
+        metricValue("Baseline", "\(baseline)" + suffix)
+        metricValue("Proposed", "\(proposed)" + suffix)
+        metricValue("Change", signed + suffix)
+      }
+      .monospacedDigit()
+      .contentTransition(reduceMotion ? .identity : .numericText())
+      .animation(reduceMotion ? nil : FieldNotes.transition, value: proposed)
+    }
+    .padding(.vertical, 4)
+  }
+
+  private func metricValue(_ label: String, _ value: String) -> some View {
+    VStack(alignment: .leading, spacing: 2) {
+      Text(label).font(.caption).foregroundStyle(FieldNotes.secondary)
+      Text(value).font(.subheadline.weight(.medium)).foregroundStyle(FieldNotes.ink)
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .accessibilityElement(children: .combine)
   }
 }

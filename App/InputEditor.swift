@@ -33,9 +33,10 @@ struct InputEditor: View {
             input.courses.append(Course(name: "New course"))
           }
         }
+        .listRowBackground(FieldNotes.surface)
         Section("Tasks") {
           ForEach($input.tasks) { $task in
-            DisclosureGroup(task.title.isEmpty ? "Untitled task" : task.title) {
+            DisclosureGroup {
               TextField("Task title", text: $task.title)
               Picker("Course", selection: $task.courseID) {
                 ForEach(input.courses) { Text($0.name).tag($0.id) }
@@ -58,6 +59,18 @@ struct InputEditor: View {
                 }
               }
               Button("Mark complete") { task.remainingMinutes = 0 }
+            } label: {
+              let title = task.title.isEmpty ? "Untitled task" : task.title
+              VStack(alignment: .leading, spacing: 4) {
+                Text(title)
+                Text(task.isComplete ? "Complete" :
+                       "\(task.remainingMinutes) min left · \(String(describing: task.priority).capitalized) priority")
+                  .font(.caption)
+                  .foregroundStyle(FieldNotes.secondary)
+              }
+              .accessibilityElement(children: .ignore)
+              .accessibilityLabel(title)
+              .accessibilityValue(task.isComplete ? "Complete" : "\(task.remainingMinutes) minutes remaining")
             }
           }.onDelete { input.tasks.remove(atOffsets: $0) }
           Button("Add task", systemImage: "plus") {
@@ -68,6 +81,7 @@ struct InputEditor: View {
                 deadline: .now.addingTimeInterval(86400), minutes: 60))
           }.disabled(input.courses.isEmpty)
         }
+        .listRowBackground(FieldNotes.surface)
         Section {
           ForEach($input.availability) { $window in
             DisclosureGroup(
@@ -96,6 +110,7 @@ struct InputEditor: View {
             "Times use your planner time zone. Split overnight windows into two days. Overlapping availability is counted once."
           )
         }
+        .listRowBackground(FieldNotes.surface)
         Section {
           ForEach($input.commitments) { $block in
             DisclosureGroup(block.title.isEmpty ? "Commitment" : block.title) {
@@ -115,7 +130,9 @@ struct InputEditor: View {
         } footer: {
           Text("Weekly commitments must begin and end on the same local calendar day.")
         }
+        .listRowBackground(FieldNotes.surface)
       }
+      .fieldNotesList()
       .navigationTitle("Edit inputs")
       .toolbar {
         ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }

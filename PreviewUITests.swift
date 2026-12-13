@@ -12,6 +12,13 @@ final class PreviewUITests: XCTestCase {
     XCTAssertTrue(element.wait(for: \.isHittable, toEqual: true, timeout: 5))
   }
 
+  private func reveal(_ element: XCUIElement, upward: Bool) {
+    for _ in 0..<4 where !element.isHittable {
+      if upward { app.swipeUp() } else { app.swipeDown() }
+    }
+    visible(element)
+  }
+
   private func capture(_ name: String, showing element: XCUIElement) throws {
     visible(element)
     try requestCapture(name)
@@ -77,29 +84,17 @@ final class PreviewUITests: XCTestCase {
     try capture("05-study-availability", showing: start.buttons.firstMatch)
     app.buttons["Cancel"].tap()
     let generate = app.buttons["Generate 14-day preview"]
-    visible(generate)
+    reveal(generate, upward: true)
     generate.tap()
-    visible(app.buttons["Discard preview"])
-    let metric = scheduledMetric
-    let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.72))
-    let to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.52))
-    for _ in 0..<2 {
-      if metric.exists && metric.frame.midY < app.frame.height * 0.65 { break }
-      from.press(forDuration: 0.1, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.3)
-    }
-    XCTAssertTrue(metric.waitForExistence(timeout: 10))
-    XCTAssertTrue(app.frame.insetBy(dx: 0, dy: 100).contains(metric.frame))
-    XCTAssertEqual(metric.value as? String, "0 min")
-    XCTAssertTrue(app.staticTexts["No tasks to schedule."].exists)
-    try requestCapture("06-feasibility-report")
+    reveal(app.buttons["Discard preview"], upward: true)
+    try captureReport("06-feasibility-report", status: "No tasks to schedule.", scheduledMinutes: 0)
     app.tabBars.buttons["What-if"].tap()
     try capture("07-what-if", showing: app.buttons["Create scenario"])
     app.tabBars.buttons["Settings"].tap()
     try capture("08-settings", showing: app.navigationBars["Settings"])
 
     app.tabBars.buttons["Planner"].tap()
-    app.swipeDown()
-    visible(manage)
+    reveal(manage, upward: false)
     manage.tap()
     visible(app.buttons["Add course"])
     app.buttons["Add course"].tap()
@@ -107,26 +102,21 @@ final class PreviewUITests: XCTestCase {
     app.buttons["Add task"].tap()
     app.buttons["Save"].tap()
     try capture("09-saved-workload", showing: manage)
-    visible(generate)
+    reveal(generate, upward: true)
     generate.tap()
     let approve = app.buttons["Approve this plan"]
-    visible(approve)
-    app.swipeUp()
-    XCTAssertTrue(app.staticTexts["Over Capacity"].waitForExistence(timeout: 10))
+    reveal(approve, upward: true)
     try captureReport("11-over-capacity-preview", status: "Over Capacity")
-    app.swipeDown()
-    visible(approve)
+    reveal(approve, upward: false)
     approve.tap()
     XCTAssertTrue(app.buttons["Approve this plan"].waitForNonExistence(timeout: 10))
-    visible(generate)
+    reveal(generate, upward: false)
     generate.tap()
-    visible(app.buttons["Discard preview"])
+    reveal(app.buttons["Discard preview"], upward: true)
     app.buttons["Discard preview"].tap()
     app.terminate()
     app.launch()
     visible(manage)
-    app.swipeUp()
-    XCTAssertTrue(app.staticTexts["Over Capacity"].waitForExistence(timeout: 10))
     try captureReport("12-approved-schedule", status: "Over Capacity")
 
     app.tabBars.buttons["What-if"].tap()
@@ -154,21 +144,39 @@ final class PreviewUITests: XCTestCase {
     complete.tap()
     app.buttons["Save"].tap()
     let apply = app.buttons["Apply scenario"]
-    visible(apply)
+    reveal(apply, upward: true)
     apply.tap()
     visible(create)
     app.terminate()
     app.launch()
     visible(manage)
-    app.swipeUp()
-    XCTAssertTrue(app.staticTexts["No tasks to schedule."].waitForExistence(timeout: 10))
+    let emptyStatus = app.staticTexts["No tasks to schedule."].firstMatch
+    for _ in 0..<3 where !emptyStatus.exists { app.swipeUp() }
+    XCTAssertTrue(emptyStatus.waitForExistence(timeout: 10))
 
     try verifyWorkloadEdits(manage: manage)
+    try verifyLargeTypePlanner()
+  }
+
+  private func verifyLargeTypePlanner() throws {
+    app.terminate()
+    app.launchArguments += [
+      "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
+    ]
+    app.launch()
+    let heading = app.staticTexts["field-notes-accessibility-heading"].firstMatch
+    XCTAssertTrue(heading.waitForExistence(timeout: 12))
+    XCTAssertTrue(app.frame.contains(heading.frame))
+    try requestCapture("14-large-type-planner")
+    let manage = app.buttons["Manage tasks and availability"]
+    reveal(manage, upward: true)
+    XCTAssertGreaterThanOrEqual(manage.frame.height, 44)
+    XCTAssertLessThanOrEqual(manage.frame.maxX, app.frame.maxX)
+    try app.performAccessibilityAudit(for: [.textClipped, .sufficientElementDescription])
   }
 
   private func verifyWorkloadEdits(manage: XCUIElement) throws {
-    app.swipeDown()
-    visible(manage)
+    reveal(manage, upward: false)
     manage.tap()
     let course = app.buttons["New course"].firstMatch
     visible(course)
@@ -217,7 +225,7 @@ final class PreviewUITests: XCTestCase {
     visible(revised)
     revised.tap()
     let remaining = app.textFields["task-remaining-minutes"].firstMatch
-    visible(remaining)
+    reveal(remaining, upward: true)
     XCTAssertEqual(remaining.value as? String, "0")
     // SwiftUI exposes the entire labeled row as the field. Focus the value at its trailing edge.
     let value = remaining.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5))

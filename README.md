@@ -8,6 +8,8 @@ The [Phase 1 build](https://github.com/Phonochron/Temryva/actions/runs/489540548
 
 ## Project specifications
 
+The [Phase 7 report](docs/phase-7-report.md) records the approved native Field Notes implementation and Temryva Monogram. Native CI verification is pending.
+
 See [constitution](constitution.md), [product specification](spec.md), [technical plan](plan.md) and [task backlog](tasks.md). [Phase 5 audit](docs/phase-5-report.md) records current evidence and gaps.
 
 The [Phase 6 audit](docs/phase-6-report.md) records the correctness changes, native test evidence and scope limits.

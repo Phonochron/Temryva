@@ -37,7 +37,7 @@ Phase 6 functional tasks were verified through domain, hosted and UI evidence. L
 
 ## T7-001 Define native design and final identity
 
-- Phase 7. Status **Not started**.
+- Phase 7. Status **Identity approved and integrated locally, native verification pending**. See the [Phase 7 report](docs/phase-7-report.md).
 - Requirements `NFR-A11Y-001`, `NFR-REL-001`. Constitution C01, C10, C14.
 - Dependencies T6-003.
 - Sources App/Assets.xcassets, App/PlannerView.swift.
@@ -48,7 +48,7 @@ Phase 6 functional tasks were verified through domain, hosted and UI evidence. L
 
 ## T7-002 Refine main flows and presentation
 
-- Phase 7. Status **Not started**.
+- Phase 7. Status **Implemented locally, native verification pending**.
 - Requirements `FR-WORK-001`, `FR-WORK-002`, `FR-PLAN-002`, `FR-SCEN-001`, `NFR-A11Y-001`. Constitution C06, C08, C10.
 - Dependencies T7-001.
 - Sources App/InputEditor.swift, App/ReportView.swift, App/PlannerView.swift, App/ScenarioView.swift.

@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Temryva — Field Notes design study</title>
+<style>
+:root{color-scheme:light;--bg:#efeee5;--surface:#fffdf6;--ink:#172b30;--sub:#4c6062;--primary:#176052;--on:#fffdf6;--line:#d9ded1;--hero:#163b34;--herotext:#f5f3df;--mint:#a8e7be;--gold:#edc887;--rule:#203b2410;--warn:#855300}
+:root[data-theme=dark]{color-scheme:dark;--bg:#141d1b;--surface:#202c28;--ink:#f3f3e9;--sub:#afc0b5;--primary:#9de5bd;--on:#172f27;--line:#40534a;--hero:#22483d;--rule:#c4f1d813;--warn:#ffd28b}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);font:16px/1.45 system-ui,sans-serif;background:repeating-linear-gradient(180deg,transparent 0 27px,var(--rule) 27px 28px),var(--bg)}
+button{font:inherit;min-height:44px;padding:.55rem .9rem;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
+button:focus-visible{outline:3px solid var(--primary);outline-offset:3px}button[aria-pressed=true]{background:var(--primary);color:var(--on);border-color:transparent}
+main{width:min(1024px,100%);margin:auto;padding:clamp(16px,4vw,50px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,420px);gap:clamp(16px,4vw,54px);align-items:start}
+.intro{padding:1rem 0}.intro h1{font:clamp(2.8rem,7vw,5.9rem)/.92 Georgia,serif;letter-spacing:-.065em;margin:.5rem 0 1.2rem}.intro p{max-width:33ch;color:var(--sub)}.intro h2{font-size:1.02rem;margin:2rem 0 .65rem}
+.controls,.tabs,.actions{display:flex;flex-wrap:wrap;gap:8px}.controls{margin-bottom:10px}
+.phone{min-width:0;border:1px solid var(--line);border-radius:28px;padding:14px;background:var(--surface);box-shadow:0 12px 45px #0c251516}
+.hero{position:relative;isolation:isolate;overflow:hidden;padding:24px 20px;min-height:190px;border-radius:20px;background:var(--hero);color:var(--herotext)}
+.hero::before{content:"";position:absolute;z-index:-1;inset:-24px;background:repeating-radial-gradient(ellipse at 87% 75%,transparent 0 16px,#a8e7be24 17px 18px,transparent 19px 29px);mask-image:linear-gradient(110deg,transparent 38%,black 84%);animation:settle 640ms cubic-bezier(.2,.72,.28,1) both}
+.hero h2{font:2.7rem/.98 Georgia,serif;letter-spacing:-.045em;margin:10px 0}.hero p{max-width:23ch;margin:.5rem 0 0}.small{font-size:.78rem;font-weight:650;letter-spacing:.08em;text-transform:uppercase}.hero .small{color:var(--mint)}.hero strong{font-feature-settings:"tnum"}
+.tabs{margin:12px 0}.tabs button{flex:1}.screen{padding:0 5px 6px}.screen h3{font-size:1.17rem;margin:.75rem 0 .4rem}.screen p{margin:.3rem 0;color:var(--sub)}
+.card{border:1px solid var(--line);border-radius:16px;padding:14px;margin:10px 0}.meta{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.meta strong{font-variant-numeric:tabular-nums}.primary{background:var(--primary);color:var(--on);border-color:transparent}.actions{margin-top:10px}
+.bar{height:8px;border-radius:8px;background:var(--line);margin:10px 0;overflow:hidden}.bar span{display:block;height:100%;width:75%;background:var(--primary);border-radius:8px;transform-origin:left;animation:measure 440ms cubic-bezier(.2,.72,.28,1) both}
+.metric{padding:.45rem 0;border-bottom:1px solid var(--line)}.metric:last-child{border:0}.session{border-left:3px solid var(--primary);padding-left:12px;margin:10px 0}.muted{color:var(--sub)}.notice{color:var(--warn);font-weight:650}.enter{animation:enter 230ms cubic-bezier(.2,.72,.28,1) both}
+@keyframes enter{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}@keyframes measure{from{transform:scaleX(.05)}to{transform:scaleX(1)}}@keyframes settle{from{opacity:.5;transform:translate(14px,8px)}to{opacity:1;transform:none}}
+:root[data-reduce=true] *, :root[data-reduce=true] *::before{animation:none!important}
+@media(prefers-reduced-motion:reduce){*,*::before{animation:none!important}}
+@media(max-width:720px){main{grid-template-columns:minmax(0,1fr);max-width:500px}.intro h1{font-size:3rem}.intro h2,.intro p{margin:.5rem 0}.intro{padding:0}.metric strong{text-align:end}}
+</style>
+</head>
+<body>
+<main>
+<section class="intro">
+<p class="small">Design review · Temryva</p>
+<h1>Field<br>Notes</h1>
+<p>Soft ruled paper, evergreen ink and a margin of time. The contour lines in the header suggest study blocks settling into place.</p>
+<h2>Review the motion</h2>
+<div class="controls">
+<button id="theme" type="button" aria-pressed="false">Dark mode</button>
+<button id="motion" type="button" aria-pressed="false">Reduce motion</button>
+<button id="replay" type="button">Replay</button>
+</div>
+<p>Switch screens, generate a preview or compare a draft. Sample data is fictional. This browser study does not run the scheduler or write saved data.</p>
+</section>
+<section class="phone" aria-label="Design prototype">
+<header class="hero"><div class="small" id="kicker">14-day planner</div><h2 id="heading">Temryva</h2><p id="summary">Shape the time you have around the work that matters.</p></header>
+<nav class="tabs" aria-label="Example screens">
+<button data-page="planner" aria-pressed="true">Planner</button>
+<button data-page="editor" aria-pressed="false">Edit inputs</button>
+<button data-page="scenario" aria-pressed="false">What-if</button>
+</nav>
+<div id="body" class="screen"></div>
+</section>
+</main>
+<script>
+const root=document.documentElement, body=document.querySelector("#body"), controls=[...document.querySelectorAll("[data-page]")];
+let page="planner", mode="ready", approved=false, draft=false;
+const row=(label,value)=>'<div class="metric meta"><span>'+label+'</span><strong>'+value+'</strong></div>';
+const btn=(action,label,primary=false)=>'<button type="button" data-action="'+action+'"'+(primary?' class="primary"':'')+'>'+label+'</button>';
+function render(){
+ controls.forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.page===page)));
+ document.querySelector("#kicker").textContent=page==="planner"?"14-day planner":page==="editor"?"Academic workload":"Scenario draft";
+ document.querySelector("#heading").textContent=page==="planner"?"Temryva":page==="editor"?"Edit inputs":"What-if";
+ document.querySelector("#summary").textContent=page==="planner"?"Shape the time you have around the work that matters.":page==="editor"?"Changes stay in this draft until you save.":"Compare at the same planning start.";
+ let html="";
+ if(page==="planner"){
+  html='<div class="card meta">'+row("Courses","2")+row("Pending tasks","3")+'</div>';
+  if(mode==="preview" || approved){
+   html+='<section class="card"><div class="small">'+(mode==="preview"?"Preview · unsaved":"Approved plan")+'</div><h3>Over Capacity</h3><div class="notice">Required work exceeds usable capacity by at least 60 min.</div><div class="bar" aria-hidden="true"><span></span></div>'+row("Available","180 min")+row("Scheduled","180 of 240 min")+row("Unscheduled","60 min")+'<div class="session"><div class="small">Next session</div><strong>Methods reading</strong><div class="muted">Research Methods · 18:00–19:00 · 60 min</div></div>'+(mode==="preview"?'<div class="actions">'+btn("approve","Approve this plan",true)+btn("discard","Discard preview")+'</div>':'')+'</section>';
+  }
+  html+='<div class="actions">'+btn("generate","Generate 14-day preview",mode!=="preview")+btn("editor","Manage tasks and availability")+'</div>';
+ }else if(page==="editor"){
+  html='<section class="card"><h3>Courses</h3>'+row("Research Methods","Course")+row("Visual Systems","Course")+'</section><section class="card"><h3>Tasks</h3>'+row("Methods reading","60 min left")+row("Design critique","120 min left")+'</section><section class="card"><h3>Time commitments</h3>'+row("Study availability","Tue · 18:00–20:00")+row("Fixed commitments","Lab · Wed 10:00")+'</section><div class="actions">'+btn("save","Save",true)+btn("cancel","Cancel")+'</div>';
+ }else{
+  html=draft?'<section class="card"><div class="small">Unsaved scenario</div><h3>Baseline → Proposed</h3>'+row("Available","180 → 240 min (+60)")+row("Required","240 → 240 min (0)")+row("Unscheduled","60 → 0 min (−60)")+row("Sessions added or removed","1")+'<p>Over Capacity → Fully Scheduled</p><div class="actions">'+btn("apply","Apply scenario",true)+btn("drop","Discard scenario")+'</div></section>':'<section class="card"><h3>Try more study time</h3><p>Explore extra availability before applying changes.</p><div class="actions">'+btn("draft","Create scenario",true)+'</div></section>';
+ }
+ body.innerHTML='<div class="enter">'+html+'</div>';
+}
+controls.forEach(b=>b.onclick=()=>{page=b.dataset.page;render()});
+body.onclick=e=>{
+ const b=e.target.closest("[data-action]");if(!b)return;
+ switch(b.dataset.action){
+ case "generate":mode="preview";break;
+ case "approve":approved=true;mode="ready";break;
+ case "discard":mode="ready";break;
+ case "editor":page="editor";break;
+ case "save":case "cancel":page="planner";break;
+ case "draft":draft=true;break;
+ case "drop":draft=false;break;
+ case "apply":draft=false;page="planner";break;
+ }render();
+};
+function toggle(id,key,on,off){
+ const b=document.querySelector("#"+id);
+ b.onclick=()=>{const next=b.getAttribute("aria-pressed")!=="true";b.setAttribute("aria-pressed",String(next));root.dataset[key]=next?on:off;};
+}
+toggle("theme","theme","dark","light");toggle("motion","reduce","true","false");
+document.querySelector("#replay").onclick=()=>{
+ render();
+ document.querySelector(".hero").getAnimations({subtree:true}).forEach(animation=>{
+  animation.currentTime=0;
+  animation.play();
+ });
+};
+const review=new URLSearchParams(location.search);
+if(review.get("theme")==="dark") document.querySelector("#theme").click();
+if(review.get("motion")==="reduced") document.querySelector("#motion").click();
+if(review.get("state")==="preview") mode="preview";
+if(review.get("state")==="scenario"){page="scenario";draft=true;}
+render();
+</script>
+</body>
+</html>

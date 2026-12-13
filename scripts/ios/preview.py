@@ -11,8 +11,14 @@ root = Path("screenshots")
 screens = (
     "planner edit-inputs course-management task-management study-availability "
     "feasibility-report what-if settings saved-workload scenario-comparison "
-    "over-capacity-preview approved-schedule feasible-schedule"
+    "over-capacity-preview approved-schedule feasible-schedule large-type-planner"
 ).split()
+dark_targets = {"01-planner", "02-edit-inputs", "09-saved-workload",
+                "10-scenario-comparison", "13-feasible-schedule"}
+
+
+def appearances(name):
+    return ("light", "dark") if name in dark_targets else ("light",)
 
 
 def sim(*args):
@@ -50,7 +56,7 @@ def capture():
             name = request.read_text()
             if name not in [f"{i:02}-{s}" for i, s in enumerate(screens, 1)]:
                 sys.exit("Unexpected screen request")
-            for mode in (["light", "dark"] if name == "01-planner" else ["light"]):
+            for mode in appearances(name):
                 if mode == "dark":
                     sim("ui", udid, "appearance", mode)
                     time.sleep(1)  # Allow the system appearance transition to render.
@@ -58,7 +64,7 @@ def capture():
                 path.parent.mkdir(parents=True, exist_ok=True)
                 sim("io", udid, "screenshot", str(path))
                 print(path, flush=True)
-            if name == "01-planner":
+            if name in dark_targets:
                 sim("ui", udid, "appearance", "light")
             request.unlink()
         time.sleep(0.2)
@@ -68,10 +74,11 @@ def manifest():
     root.mkdir(exist_ok=True)
     data = dict(commit=os.environ["GITHUB_SHA"], run=os.environ["GITHUB_RUN_ID"],
                 device=json.loads((logs / "device.json").read_text()), screenshots=[],
-                limitations="SC-06 shows empty workload. SC-09 through SC-12 use saved fictional data. SC-12 retains an approved over-capacity report. Dark mode is captured for SC-01.")
+                limitations="SC-06 shows empty workload. SC-09 through SC-13 use saved fictional data. SC-12 retains an approved over-capacity report. SC-14 uses an accessibility text size.")
     for i, screen in enumerate(screens, 1):
-        for mode in (["light", "dark"] if i == 1 else ["light"]):
-            name = f"{mode}/{i:02}-{screen}.png"
+        target = f"{i:02}-{screen}"
+        for mode in appearances(target):
+            name = f"{mode}/{target}.png"
             path = root / name
             row = dict(screen=f"SC-{i:02}", appearance=mode, filename=name, status="missing")
             data["screenshots"].append(row)

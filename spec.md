@@ -46,6 +46,10 @@ All rows are required. Implementation status describes observed source. Phase 4.
 
 Cover no courses or availability, invalid references, completed or overdue work, exact deadlines, work outside the horizon, short session tails, overlapping windows, overnight recurrence, DST gaps and overlaps, stale revisions, save failure and unsupported schema. Current UI automation demonstrates navigation and screenshots with partial fixture entry. Phase 6 exercised a feasible populated preview, persisted approval and scenario behavior. Full accessibility, physical-device upgrades and device-matrix coverage remain incomplete. The latest Appetize build awaits runtime confirmation. Final identity is planned for Phase 7.
 
+## Presentation review
+
+The approved [Field Notes layouts](docs/design/screen-designs.md) map planner and scenario states to readable, adaptive presentations. The implementation preserves approval, discard, session placement and persistence semantics. Native accessibility and regression evidence remain pending.
+
 ## Open questions
 
 Which physical iPhone should anchor performance and release coverage? Can students participate in usability sessions? What empty-state guidance improves comprehension? Verify these before treating preferences or performance as measured.

@@ -53,6 +53,8 @@ Phase 6 exercises and fixes confirmed functional defects in workload, planner an
 
 ## Traceability
 
+The approved [Field Notes design system](docs/design/design-system.md) is implemented locally under T7-001 and T7-002. The app uses native assets and SwiftUI presentation while retaining the existing store and domain contracts. Native verification is pending.
+
 | Principles | Requirement | Component | Task | Existing evidence or verification |
 |---|---|---|---|---|
 | C04 C06 C08 | FR-WORK-001 | InputEditor / PlannerStore | T6-001 T7-002 T8-001 | Editor screenshots and hosted reload |

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Implement the approved Field Notes SwiftUI layouts and Temryva Monogram locally. Extend the simulator screenshot and accessibility checks. Native CI verification is pending.
+
 - Validate preview revision, time zone and planning day at approval. Show explicit empty workload copy.
 - Extend core, persistence and populated UI regression coverage. Phase 6.1 verified 27 tests and probes in native CI.
 - Retain 0.2.0 as the verified engineering preview. A separately approved milestone can advance to 0.3.0 with its own versioned build and upgrade evidence.
