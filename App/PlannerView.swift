@@ -4,6 +4,7 @@ import SwiftUI
 struct PlannerView: View {
   @Bindable var store: PlannerStore
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.dynamicTypeSize) private var typeSize
   @State private var editing = false
   @State private var preview: SchedulerReport?
   @State private var previewInput: PlannerInput?
@@ -140,8 +141,16 @@ struct PlannerView: View {
   }
 
   private var manageButton: some View {
-    Button("Manage tasks and availability", systemImage: "square.and.pencil") {
+    Button {
       editing = true
+    } label: {
+      if typeSize.isAccessibilitySize {
+        Text("Manage tasks and availability")
+          .fixedSize(horizontal: false, vertical: true)
+          .multilineTextAlignment(.leading)
+      } else {
+        Label("Manage tasks and availability", systemImage: "square.and.pencil")
+      }
     }
   }
 
