@@ -238,13 +238,21 @@ final class PreviewUITests: XCTestCase {
     create.tap()
     let available = app.cells.containing(.staticText, identifier: "Available minutes").firstMatch
     try capture("10-scenario-comparison", showing: available)
+    let edit = app.buttons["Edit scenario"]
+    reveal(edit, upward: true)
+    edit.tap()
+    let addTask = app.buttons["Add task"]
+    reveal(addTask, upward: true)
+    addTask.tap()
+    app.buttons["Save"].tap()
+    verifyScenarioDuration(baseline: "60 min", proposed: "120 min", change: "+60 min")
+    attachScreen("Scenario required minutes increased")
+    reveal(app.staticTexts["Baseline: Over Capacity → Proposed: Over Capacity"], upward: true)
     let discard = app.buttons["Discard scenario"]
-    for _ in 0..<3 where !discard.isHittable { app.swipeUp() }
-    visible(discard)
+    reveal(discard, upward: true)
     discard.tap()
     visible(create)
     create.tap()
-    let edit = app.buttons["Edit scenario"]
     for _ in 0..<3 where !edit.isHittable { app.swipeUp() }
     visible(edit)
     edit.tap()
@@ -256,6 +264,9 @@ final class PreviewUITests: XCTestCase {
     visible(complete)
     complete.tap()
     app.buttons["Save"].tap()
+    verifyScenarioDuration(baseline: "60 min", proposed: "0 min", change: "-60 min")
+    attachScreen("Scenario required minutes decreased")
+    reveal(app.staticTexts["Baseline: Over Capacity → Proposed: Fully Scheduled"], upward: true)
     let apply = app.buttons["Apply scenario"]
     reveal(apply, upward: true)
     apply.tap()
@@ -269,6 +280,17 @@ final class PreviewUITests: XCTestCase {
 
     try verifyWorkloadEdits(manage: manage)
     try verifyLargeTypePlanner()
+  }
+
+  private func verifyScenarioDuration(baseline: String, proposed: String, change: String) {
+    let cells = app.descendants(matching: .any)
+    let baselineCell = cells.matching(identifier: "scenario-Required minutes-baseline").firstMatch
+    reveal(baselineCell, upward: false)
+    for (key, value) in [("baseline", baseline), ("proposed", proposed), ("change", change)] {
+      let cell = cells.matching(identifier: "scenario-Required minutes-\(key)").firstMatch
+      XCTAssertTrue(cell.exists)
+      XCTAssertEqual(cell.value as? String, value, "Scenario required minutes, \(key)")
+    }
   }
 
   private func verifyLargeTypePlanner() throws {
@@ -398,8 +420,9 @@ final class PreviewUITests: XCTestCase {
     app.launch()
     reveal(generate, upward: true)
     generate.tap()
-    try captureReport("13-feasible-schedule", status: "Fully Scheduled", scheduledMinutes: 30)
+    verifyReport("Fully Scheduled", scheduledMinutes: 30)
     try requestCapture("motion-normal-stop")
+    try requestCapture("13-feasible-schedule")
     let session = app.descendants(matching: .any)
       .matching(NSPredicate(format: "identifier BEGINSWITH %@", "study-session-")).firstMatch
     for _ in 0..<4 where !session.isHittable { app.swipeUp() }

@@ -2,6 +2,7 @@
 import json
 import os
 from pathlib import Path
+import selectors
 import signal
 import subprocess
 import sys
@@ -75,13 +76,25 @@ def capture():
                     path = root / "motion" / f"{active_name}.mp4"
                     path.parent.mkdir(parents=True, exist_ok=True)
                     recorder = subprocess.Popen(
-                        ["xcrun", "simctl", "io", udid, "recordVideo", "--codec=h264", str(path)]
+                        ["xcrun", "simctl", "io", udid, "recordVideo", "--codec=h264", str(path)],
+                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                     )
-                    time.sleep(1)
-                    if recorder.poll() is not None:
-                        sys.exit(f"Could not start recording {active_name}")
+                    deadline = time.monotonic() + 15
+                    status = b""
+                    with selectors.DefaultSelector() as events:
+                        events.register(recorder.stdout, selectors.EVENT_READ)
+                        while b"Recording started" not in status:
+                            if not events.select(max(0, deadline - time.monotonic())):
+                                sys.exit(f"Recorder did not become ready for {active_name}")
+                            chunk = os.read(recorder.stdout.fileno(), 4096)
+                            if not chunk:
+                                sys.exit(f"Could not start recording {active_name}: {status!r}")
+                            status += chunk
+                    print(status.decode(errors="replace").strip(), flush=True)
                 elif active_name and name == f"{active_name}-stop":
                     stop_recording()
+                    print(recorder.stdout.read().decode(errors="replace").strip(), flush=True)
+                    recorder.stdout.close()
                     path = root / "motion" / f"{active_name}.mp4"
                     if not path.is_file() or path.stat().st_size == 0:
                         sys.exit(f"Missing recording {active_name}")

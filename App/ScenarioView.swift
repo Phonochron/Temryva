@@ -101,8 +101,11 @@ struct ScenarioView: View {
       Text(title).font(.subheadline.weight(.semibold))
       layout {
         metricValue("Baseline", "\(baseline)" + suffix)
+          .accessibilityIdentifier("scenario-\(title)-baseline")
         metricValue("Proposed", "\(proposed)" + suffix)
+          .accessibilityIdentifier("scenario-\(title)-proposed")
         metricValue("Change", signed + suffix)
+          .accessibilityIdentifier("scenario-\(title)-change")
       }
       .monospacedDigit()
       .contentTransition(reduceMotion ? .identity : .numericText())
@@ -117,6 +120,8 @@ struct ScenarioView: View {
       Text(value).font(.subheadline.weight(.medium)).foregroundStyle(FieldNotes.ink)
     }
     .frame(maxWidth: .infinity, alignment: .leading)
-    .accessibilityElement(children: .combine)
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel(label)
+    .accessibilityValue(value)
   }
 }
