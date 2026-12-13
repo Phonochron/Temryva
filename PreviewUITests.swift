@@ -9,7 +9,15 @@ final class PreviewUITests: XCTestCase {
 
   private func visible(_ element: XCUIElement) {
     XCTAssertTrue(element.waitForExistence(timeout: 12))
-    XCTAssertTrue(element.wait(for: \.isHittable, toEqual: true, timeout: 5))
+    let deadline = Date.now.addingTimeInterval(5)
+    while Date.now < deadline {
+      if element.exists {
+        let frame = element.frame
+        if !frame.isEmpty && frame.minX.isFinite && frame.minY.isFinite && element.isHittable { return }
+      }
+      RunLoop.current.run(until: Date.now.addingTimeInterval(0.1))
+    }
+    XCTFail("Expected a visible hit target: \(element)")
   }
 
   private func attachScreen(_ name: String) {
@@ -191,9 +199,9 @@ final class PreviewUITests: XCTestCase {
     let window = app.buttons.matching(NSPredicate(format: "label CONTAINS '18:00'")).firstMatch
     visible(window)
     window.tap()
-    app.swipeUp()
     let start = app.steppers["Start: 18:00"]
     XCTAssertTrue(start.waitForExistence(timeout: 10))
+    centerInViewport(start)
     try capture("05-study-availability", showing: start.buttons.firstMatch)
     app.buttons["Cancel"].tap()
     let generate = app.buttons["Generate 14-day preview"]
@@ -311,6 +319,11 @@ final class PreviewUITests: XCTestCase {
   }
 
   private func centerForAudit(_ element: XCUIElement) {
+    centerInViewport(element)
+    visible(element)
+  }
+
+  private func centerInViewport(_ element: XCUIElement) {
     let viewport = app.frame.insetBy(dx: 0, dy: 100)
     let middle = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
     let up = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.43))
@@ -320,8 +333,7 @@ final class PreviewUITests: XCTestCase {
       let target = element.exists && element.frame.minY < viewport.minY ? down : up
       middle.press(forDuration: 0.1, thenDragTo: target, withVelocity: .slow, thenHoldForDuration: 0.3)
     }
-    visible(element)
-    XCTAssertTrue(viewport.contains(element.frame), "Inspect the entire large-text element")
+    XCTAssertTrue(viewport.contains(element.frame), "Inspect the entire element in the viewport")
   }
 
   private func verifyWorkloadEdits(manage: XCUIElement) throws {
