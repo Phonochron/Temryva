@@ -173,6 +173,10 @@ final class PersistenceTests: XCTestCase {
     var input = PlannerInput()
     input.courses = [Course(name: "Algorithms")]
     try store.save(input: input)
+    let report = Scheduler.generate(input, context: store.planningContext())
+    try store.approve(report, input: input, revision: store.state.revision)
+    let approved = store.state
+    XCTAssertNotNil(approved.approvedPlan)
     var draft = ScenarioDraft(state: store.state, context: store.planningContext())
     draft.input.courses[0].name = "Discarded edit"
     // No apply call: draft edits must never reach persistence.
@@ -181,6 +185,7 @@ final class PersistenceTests: XCTestCase {
     let reopened = try PlannerStore(container: reopenedContainer)
     XCTAssertEqual(reopened.state.input, input)
     XCTAssertEqual(reopened.state.input.courses[0].name, "Algorithms")
+    XCTAssertEqual(reopened.state, approved)
   }
 
   func testApplyPersistsInputAndScheduleTogether() throws {
