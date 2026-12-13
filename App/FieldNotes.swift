@@ -57,13 +57,17 @@ struct FieldNotesMasthead: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 6) {
-      Text(eyebrow).font(.caption.weight(.semibold)).foregroundStyle(FieldNotes.mint)
+      Text(eyebrow)
+        .font(.caption.weight(.semibold))
+        .foregroundStyle(FieldNotes.mint)
+        .fixedSize(horizontal: false, vertical: true)
       Text(title)
         .font(.system(.title, design: .serif).weight(.semibold))
+        .fixedSize(horizontal: false, vertical: true)
         .accessibilityAddTraits(.isHeader)
         .accessibilityIdentifier(typeSize.isAccessibilitySize
           ? "field-notes-accessibility-heading" : "field-notes-heading")
-      Text(detail).font(.subheadline)
+      Text(detail).font(.subheadline).fixedSize(horizontal: false, vertical: true)
     }
     .foregroundStyle(FieldNotes.cream)
     .frame(maxWidth: .infinity, alignment: .leading)
@@ -106,6 +110,7 @@ struct FieldNotesPrimaryAction: ButtonStyle {
     var body: some View {
       configuration.label
         .font(.body.weight(.semibold))
+        .fixedSize(horizontal: false, vertical: true)
         .foregroundStyle(FieldNotes.onPrimary)
         .frame(maxWidth: .infinity, minHeight: 44)
         .padding(.horizontal, 12)

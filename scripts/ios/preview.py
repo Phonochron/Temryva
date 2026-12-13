@@ -2,6 +2,7 @@
 import json
 import os
 from pathlib import Path
+import signal
 import subprocess
 import sys
 import time
@@ -51,23 +52,58 @@ def select():
 def capture():
     udid = os.environ["UDID"]
     containers = Path.home() / "Library/Developer/CoreSimulator/Devices" / udid / "data/Containers/Data/Application"
-    while True:
-        for request in containers.glob("*/Documents/preview-request.txt"):
-            name = request.read_text()
-            if name not in [f"{i:02}-{s}" for i, s in enumerate(screens, 1)]:
-                sys.exit("Unexpected screen request")
-            for mode in appearances(name):
-                if mode == "dark":
-                    sim("ui", udid, "appearance", mode)
-                    time.sleep(1)  # Allow the system appearance transition to render.
-                path = root / mode / (name + ".png")
-                path.parent.mkdir(parents=True, exist_ok=True)
-                sim("io", udid, "screenshot", str(path))
-                print(path, flush=True)
-            if name in dark_targets:
-                sim("ui", udid, "appearance", "light")
-            request.unlink()
-        time.sleep(0.2)
+    targets = {f"{i:02}-{s}" for i, s in enumerate(screens, 1)}
+    recordings = {"motion-normal", "motion-reduced"}
+    recorder = None
+    active_name = None
+
+    def stop_recording():
+        if recorder is not None and recorder.poll() is None:
+            recorder.send_signal(signal.SIGINT)
+            recorder.wait(timeout=20)
+
+    def terminate(_signum, _frame):
+        raise SystemExit(0)
+
+    signal.signal(signal.SIGTERM, terminate)
+    try:
+        while True:
+            for request in containers.glob("*/Documents/preview-request.txt"):
+                name = request.read_text()
+                if name in {f"{clip}-start" for clip in recordings} and active_name is None:
+                    active_name = name.removesuffix("-start")
+                    path = root / "motion" / f"{active_name}.mp4"
+                    path.parent.mkdir(parents=True, exist_ok=True)
+                    recorder = subprocess.Popen(
+                        ["xcrun", "simctl", "io", udid, "recordVideo", "--codec=h264", str(path)]
+                    )
+                    time.sleep(1)
+                    if recorder.poll() is not None:
+                        sys.exit(f"Could not start recording {active_name}")
+                elif active_name and name == f"{active_name}-stop":
+                    stop_recording()
+                    path = root / "motion" / f"{active_name}.mp4"
+                    if not path.is_file() or path.stat().st_size == 0:
+                        sys.exit(f"Missing recording {active_name}")
+                    print(path, flush=True)
+                    recorder, active_name = None, None
+                elif name in targets:
+                    for mode in appearances(name):
+                        if mode == "dark":
+                            sim("ui", udid, "appearance", mode)
+                            time.sleep(1)  # Allow the system appearance transition to render.
+                        path = root / mode / (name + ".png")
+                        path.parent.mkdir(parents=True, exist_ok=True)
+                        sim("io", udid, "screenshot", str(path))
+                        print(path, flush=True)
+                    if name in dark_targets:
+                        sim("ui", udid, "appearance", "light")
+                else:
+                    sys.exit(f"Unexpected capture request {name}")
+                request.unlink()
+            time.sleep(0.2)
+    finally:
+        stop_recording()
 
 
 def manifest():

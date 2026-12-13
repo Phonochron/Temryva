@@ -34,7 +34,7 @@ Contrast ratios calculated from sRGB relative luminance. Text on surface is 14.4
 
 ## Motion and accessibility
 
-The masthead contours settle once on entry with a small translation over roughly 640 ms. The paper rules remain static. Reveal preview results with an 8 pt move and fade in about 230 ms. Interpolate the progress fill over about 440 ms between actual values. Preserve taps and scroll during transitions. No recurring animation or scroll-linked parallax is proposed. Use native navigation and disclosure motion where it already communicates direction.
+The masthead contours settle once on entry over 640 ms with a 12 pt horizontal offset and a fade. The paper rules remain static. Preview results use an opacity transition of about 230 ms. The progress fill interpolates over 440 ms between actual values. Navigation and disclosures use native transitions.
 
 Use the SwiftUI Reduce Motion environment value to remove translation and animated fill and to make the background static. Keep state and warning text available independently of movement. Add Dynamic Type stack layouts for metrics and What-if columns. Test accessibility text sizes, focus order, icon labels, Light and Dark Mode, contrast, touch targets and simulated Reduce Motion. Review manual VoiceOver separately from audit automation.
 

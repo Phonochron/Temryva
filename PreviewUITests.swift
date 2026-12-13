@@ -12,6 +12,13 @@ final class PreviewUITests: XCTestCase {
     XCTAssertTrue(element.wait(for: \.isHittable, toEqual: true, timeout: 5))
   }
 
+  private func attachScreen(_ name: String) {
+    let attachment = XCTAttachment(screenshot: app.screenshot())
+    attachment.name = name
+    attachment.lifetime = .keepAlways
+    add(attachment)
+  }
+
   private func reveal(_ element: XCUIElement, upward: Bool) {
     for _ in 0..<4 where !element.isHittable {
       if upward { app.swipeUp() } else { app.swipeDown() }
@@ -25,6 +32,11 @@ final class PreviewUITests: XCTestCase {
   }
 
   private func captureReport(_ name: String, status: String, scheduledMinutes: Int? = nil) throws {
+    verifyReport(status, scheduledMinutes: scheduledMinutes)
+    try requestCapture(name)
+  }
+
+  private func verifyReport(_ status: String, scheduledMinutes: Int? = nil) {
     let label = app.staticTexts[status].firstMatch
     let metric = scheduledMetric
     let viewport = app.frame.insetBy(dx: 0, dy: 100)
@@ -38,13 +50,31 @@ final class PreviewUITests: XCTestCase {
       middle.press(forDuration: 0.1, thenDragTo: target, withVelocity: .slow, thenHoldForDuration: 0.3)
     }
     XCTAssertTrue(label.exists)
-    XCTAssertTrue(viewport.contains(label.frame), "Inspect the status before capturing \(name)")
+    XCTAssertTrue(viewport.contains(label.frame), "Inspect the visible report status")
     if let scheduledMinutes {
       XCTAssertTrue(metric.exists && viewport.contains(metric.frame),
-                    "Inspect the scheduled duration before capturing \(name)")
+                    "Inspect the visible scheduled duration")
       XCTAssertEqual(metric.value as? String, "\(scheduledMinutes) min")
     }
-    try requestCapture(name)
+  }
+
+  private func enableSystemReduceMotion() {
+    let settings = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
+    settings.launch()
+    let accessibility = settings.staticTexts["Accessibility"].firstMatch
+    for _ in 0..<4 where !accessibility.isHittable { settings.swipeUp() }
+    visible(accessibility)
+    accessibility.tap()
+    let motion = settings.staticTexts["Motion"].firstMatch
+    for _ in 0..<4 where !motion.isHittable { settings.swipeUp() }
+    visible(motion)
+    motion.tap()
+    let reduce = settings.switches["Reduce Motion"].firstMatch
+    visible(reduce)
+    XCTAssertEqual(reduce.value as? String, "0", "The first clip was recorded with default motion.")
+    reduce.tap()
+    XCTAssertEqual(reduce.value as? String, "1", "The second clip uses the iOS Reduce Motion setting.")
+    app.activate()
   }
 
   private func requestCapture(_ name: String) throws {
@@ -172,7 +202,11 @@ final class PreviewUITests: XCTestCase {
     reveal(manage, upward: true)
     XCTAssertGreaterThanOrEqual(manage.frame.height, 44)
     XCTAssertLessThanOrEqual(manage.frame.maxX, app.frame.maxX)
-    try app.performAccessibilityAudit(for: [.textClipped, .sufficientElementDescription])
+    attachScreen("Accessibility-size planner controls")
+    try app.performAccessibilityAudit(for: [.textClipped, .sufficientElementDescription]) { issue in
+      print("Accessibility audit: \(issue.detailedDescription) \(issue.element?.debugDescription ?? "")")
+      return false
+    }
   }
 
   private func verifyWorkloadEdits(manage: XCUIElement) throws {
@@ -196,7 +230,12 @@ final class PreviewUITests: XCTestCase {
     courseName.tap()
     courseName.typeText(" lab")
     app.buttons["Save"].tap()
-    visible(manage)
+    let stale = app.staticTexts["This schedule is outdated. Generate a new preview."].firstMatch
+    for _ in 0..<4 where !stale.isHittable { app.swipeUp() }
+    XCTAssertTrue(stale.waitForExistence(timeout: 12))
+    XCTAssertTrue(app.frame.insetBy(dx: 0, dy: 100).contains(stale.frame))
+    attachScreen("Stale approved schedule")
+    reveal(manage, upward: false)
     manage.tap()
     let renamed = app.buttons["New course lab"].firstMatch
     visible(renamed)
@@ -260,9 +299,30 @@ final class PreviewUITests: XCTestCase {
     app.buttons["Save"].tap()
     let generate = app.buttons["Generate 14-day preview"]
     visible(generate)
+    try requestCapture("motion-normal-start")
     generate.tap()
     try captureReport("13-feasible-schedule", status: "Fully Scheduled", scheduledMinutes: 30)
+    try requestCapture("motion-normal-stop")
+    let session = app.descendants(matching: .any)
+      .matching(NSPredicate(format: "identifier BEGINSWITH %@", "study-session-")).firstMatch
+    for _ in 0..<4 where !session.isHittable { app.swipeUp() }
+    XCTAssertTrue(session.waitForExistence(timeout: 12))
+    XCTAssertTrue(app.frame.insetBy(dx: 0, dy: 90).contains(session.frame))
+    XCTAssertTrue(session.label.contains("New assignment revised"))
+    XCTAssertTrue(session.label.contains("New course lab"))
+    XCTAssertTrue(session.label.contains("30 min"))
+    attachScreen("Dated feasible timeline")
     let discardPreview = app.buttons["Discard preview"]
+    for _ in 0..<3 where !discardPreview.isHittable { app.swipeDown() }
+    visible(discardPreview)
+    discardPreview.tap()
+    enableSystemReduceMotion()
+    for _ in 0..<3 where !generate.isHittable { app.swipeDown() }
+    visible(generate)
+    try requestCapture("motion-reduced-start")
+    generate.tap()
+    verifyReport("Fully Scheduled", scheduledMinutes: 30)
+    try requestCapture("motion-reduced-stop")
     for _ in 0..<3 where !discardPreview.isHittable { app.swipeDown() }
     visible(discardPreview)
     discardPreview.tap()

@@ -110,6 +110,7 @@ struct ReportView: View {
       }
     }
     .accessibilityElement(children: .combine)
+    .accessibilityIdentifier("study-session-\(session.id)")
   }
 
   private func display(
