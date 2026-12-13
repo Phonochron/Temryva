@@ -8,7 +8,7 @@ The [Phase 1 build](https://github.com/Phonochron/Temryva/actions/runs/489540548
 
 ## Project specifications
 
-The [Phase 7 report](docs/phase-7-report.md) records native simulator, design and accessibility results, including the remaining closure gates.
+The [Phase 7 report](docs/phase-7-report.md) records native simulator, design and accessibility results, including the focused Planner diagnosis and any remaining closure gates.
 
 See [constitution](constitution.md), [product specification](spec.md), [technical plan](plan.md) and [task backlog](tasks.md). [Phase 5 audit](docs/phase-5-report.md) records current evidence and gaps.
 

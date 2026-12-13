@@ -1,6 +1,6 @@
 # Adaptive Clarity design system
 
-Field Notes and the Temryva Monogram were approved for native implementation at the Phase 7D checkpoint. The SwiftUI implementation uses the appearance-aware `FieldNotes` asset namespace and shared paper, masthead, primary action and status components in `App/FieldNotes.swift`. Native build and visual verification are pending.
+Field Notes and the Temryva Monogram were approved at the Phase 7D checkpoint. The SwiftUI implementation uses the appearance-aware `FieldNotes` asset namespace and shared paper, masthead, primary action and status components in `App/FieldNotes.swift`. Native Light and Dark identity and the compiled icon were verified in Phase 7.1. The largest-text Planner audit remains tracked separately. [Phase 7 report](../phase-7-report.md)
 
 Field Notes applies Adaptive Clarity with a warm ruled-paper canvas, evergreen ink, pale mint and a small amber marker. Fine horizontal rules suggest a notebook. Cropped contour lines are reserved for the planner masthead and scenario entry. They suggest how study time fits around constraints. Content surfaces are solid and quiet, so data carries more visual weight than decoration.
 
@@ -29,6 +29,7 @@ Contrast ratios calculated from sRGB relative luminance. Text on surface is 14.4
 - Spacing uses 4, 8, 12, 16, 24 and 32 pt. Standard cards use 16 pt corners. The masthead uses 22 pt. Native controls retain system shapes.
 - Use one prominent action per state. Secondary actions use tint or outline. Keep native Save, Cancel, destructive confirmations and minimum 44 pt targets.
 - Reuse an optional status label and report metric row across Planner and What-if. Use plain text and a next step in empty/error states. Keep charts limited to real available, required, scheduled and unscheduled values.
+- Announce each What-if column title and its exact value with units. Use a positive sign for an increase and neutral styling for changes in required workload.
 - A progress bar is decorative when nearby text already describes scheduled out of required. Provide an explicit combined accessibility value where the bar carries the metric. Omit the ratio when required minutes are zero or invalid. Clip visual ratios to their valid range and preserve exact numeric text.
 - Group timeline rows by Gregorian date in the planner time zone. Show title, course, start/end and elapsed duration. Color is a redundant cue.
 

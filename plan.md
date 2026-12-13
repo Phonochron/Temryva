@@ -53,7 +53,7 @@ Phase 6 exercises and fixes confirmed functional defects in workload, planner an
 
 ## Traceability
 
-The approved [Field Notes design system](docs/design/design-system.md) is implemented under T7-001 and T7-002. The app uses native assets and SwiftUI presentation while retaining the existing store and domain contracts. Phase 7.1 verifies the native build, all 27 checks, both appearances, large type, Reduce Motion, final icon and four artifacts against the [Phase 7 report](docs/phase-7-report.md).
+The approved [Field Notes design system](docs/design/design-system.md) is implemented under T7-001 and T7-002. The app uses native assets and SwiftUI presentation while retaining the existing store and domain contracts. Phase 7.2 runs focused Planner audits separately from the 27-check regression workflow. The regression retains the end-to-end clipping audit, captures both motion settings and checks positive and negative What-if changes. See the [Phase 7 report](docs/phase-7-report.md).
 
 | Principles | Requirement | Component | Task | Existing evidence or verification |
 |---|---|---|---|---|

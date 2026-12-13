@@ -53,7 +53,7 @@ Phase 6 functional tasks were verified through domain, hosted and UI evidence. L
 - Dependencies T7-001.
 - Sources App/InputEditor.swift, App/ReportView.swift, App/PlannerView.swift, App/ScenarioView.swift.
 - Steps. Prototype improved inputs, timeline, capacity visuals, empty states and scenario comparisons. Apply approved patterns and check VoiceOver and largest sizes.
-- Tests. Light/Dark UI regression and accessibility smoke checks.
+- Tests. Light/Dark UI regression, largest-text audit, focused Planner viewport diagnosis, system Reduce Motion and signed What-if comparisons.
 - Acceptance. Existing actions remain reachable and values remain readable without clipping.
 - Evidence. Before/after captures and accessibility findings.
 

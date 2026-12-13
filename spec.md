@@ -48,7 +48,7 @@ Cover no courses or availability, invalid references, completed or overdue work,
 
 ## Presentation review
 
-The approved [Field Notes layouts](docs/design/screen-designs.md) map planner and scenario states to readable, adaptive presentations. The implementation preserves approval, discard, session placement and persistence semantics. NFR-A11Y-001 evidence includes the largest accessibility text size, clipping and element-description audits, explicit status labels and system Reduce Motion. See the [Phase 7 report](docs/phase-7-report.md) for recorded results and remaining coverage.
+The approved [Field Notes layouts](docs/design/screen-designs.md) map planner and scenario states to readable, adaptive presentations. The implementation preserves approval, discard, session placement and persistence semantics. NFR-A11Y-001 requires clipping and element-description checks at the largest accessibility text size, with explicit status labels and system Reduce Motion. FR-SCEN-001 requires signed differences with their original units and neutral treatment when a larger value is not inherently beneficial. See the [Phase 7 report](docs/phase-7-report.md) for observed results.
 
 ## Open questions
 

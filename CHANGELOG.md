@@ -1,5 +1,11 @@
 # Changelog
 
+## Phase 7.2 verification
+
+- Add focused largest-text Planner diagnostics alongside the comprehensive regression audit.
+- Expose What-if column labels and exact signed values to accessibility and test positive and negative workload differences.
+- Wait for simulator recording readiness before the motion exercise and capture the appearance variants outside the normal-motion clip.
+
 ## Unreleased
 
 - Implement the approved Field Notes SwiftUI layouts and Temryva Monogram. Extend native simulator evidence to 19 Light, Dark and large-type screenshots. Track the accessibility audit and corrective run in the [Phase 7 report](docs/phase-7-report.md).
