@@ -14,19 +14,26 @@ final class PreviewUITests: XCTestCase {
     try requestCapture(name)
   }
 
-  private func captureReport(_ name: String, status: String) throws {
+  private func captureReport(_ name: String, status: String, scheduledMinutes: Int? = nil) throws {
     let label = app.staticTexts[status].firstMatch
+    let scheduled = app.cells.containing(.staticText, identifier: "Scheduled").firstMatch
+    let minutes = scheduledMinutes.map { scheduled.staticTexts["\($0) min"] }
     let viewport = app.frame.insetBy(dx: 0, dy: 100)
     let middle = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
     let up = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.43))
     let down = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.77))
     for _ in 0..<4 {
-      if label.exists && viewport.contains(label.frame) { break }
+      if label.exists && viewport.contains(label.frame),
+        minutes.map({ $0.exists && viewport.contains($0.frame) }) ?? true { break }
       let target = label.exists && label.frame.midY < viewport.minY ? down : up
       middle.press(forDuration: 0.1, thenDragTo: target, withVelocity: .slow, thenHoldForDuration: 0.3)
     }
     XCTAssertTrue(label.exists)
     XCTAssertTrue(viewport.contains(label.frame), "Inspect the status before capturing \(name)")
+    if let minutes {
+      XCTAssertTrue(minutes.exists && viewport.contains(minutes.frame),
+                    "Inspect the scheduled duration before capturing \(name)")
+    }
     try requestCapture(name)
   }
 
@@ -242,9 +249,7 @@ final class PreviewUITests: XCTestCase {
     let generate = app.buttons["Generate 14-day preview"]
     visible(generate)
     generate.tap()
-    try captureReport("13-feasible-schedule", status: "Fully Scheduled")
-    let scheduled = app.cells.containing(.staticText, identifier: "Scheduled").firstMatch
-    XCTAssertTrue(scheduled.staticTexts["30 min"].exists)
+    try captureReport("13-feasible-schedule", status: "Fully Scheduled", scheduledMinutes: 30)
     let discardPreview = app.buttons["Discard preview"]
     for _ in 0..<3 where !discardPreview.isHittable { app.swipeDown() }
     visible(discardPreview)
