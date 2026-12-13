@@ -108,6 +108,7 @@ struct FieldNotesPrimaryAction: ButtonStyle {
   private struct ActionLabel: View {
     let configuration: ButtonStyleConfiguration
     @Environment(\.isEnabled) private var enabled
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
       configuration.label
@@ -116,6 +117,7 @@ struct FieldNotesPrimaryAction: ButtonStyle {
         .foregroundStyle(FieldNotes.onPrimary)
         .frame(maxWidth: .infinity, minHeight: 44)
         .padding(.horizontal, 12)
+        .padding(.vertical, typeSize.isAccessibilitySize ? 8 : 0)
         .background(FieldNotes.primary, in: RoundedRectangle(cornerRadius: 12))
         .opacity(!enabled ? 0.46 : configuration.isPressed ? 0.8 : 1)
     }

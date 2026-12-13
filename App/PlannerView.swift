@@ -162,8 +162,14 @@ struct PlannerView: View {
       previewRevision = store.state.revision
       withAnimation(reduceMotion ? nil : FieldNotes.transition) { preview = report }
     } label: {
-      Label("Generate 14-day preview", systemImage: "calendar.badge.plus")
-        .fixedSize(horizontal: false, vertical: true)
+      if typeSize.isAccessibilitySize {
+        Text("Generate 14-day preview")
+          .fixedSize(horizontal: false, vertical: true)
+          .multilineTextAlignment(.leading)
+      } else {
+        Label("Generate 14-day preview", systemImage: "calendar.badge.plus")
+          .fixedSize(horizontal: false, vertical: true)
+      }
     }
   }
 
