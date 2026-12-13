@@ -39,7 +39,9 @@ struct PlannerView: View {
             }
             Text(
               "Generate creates a preview. Your approved schedule changes only when you approve it."
-            ).font(.caption)
+            )
+            .font(.caption)
+            .fixedSize(horizontal: false, vertical: true)
           }
           .listRowBackground(FieldNotes.surface)
           if let preview, let previewInput, let previewRevision {
@@ -144,12 +146,15 @@ struct PlannerView: View {
   }
 
   private var generateButton: some View {
-    Button("Generate 14-day preview", systemImage: "calendar.badge.plus") {
+    Button {
       let input = store.state.input
       let report = Scheduler.generate(input, context: store.planningContext())
       previewInput = input
       previewRevision = store.state.revision
       withAnimation(reduceMotion ? nil : FieldNotes.transition) { preview = report }
+    } label: {
+      Label("Generate 14-day preview", systemImage: "calendar.badge.plus")
+        .fixedSize(horizontal: false, vertical: true)
     }
   }
 

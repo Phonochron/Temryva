@@ -199,7 +199,17 @@ final class PreviewUITests: XCTestCase {
     XCTAssertTrue(app.frame.contains(heading.frame))
     try requestCapture("14-large-type-planner")
     let manage = app.buttons["Manage tasks and availability"]
-    reveal(manage, upward: true)
+    let viewport = app.frame.insetBy(dx: 0, dy: 100)
+    let middle = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
+    let up = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.43))
+    let down = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.77))
+    for _ in 0..<8 {
+      if manage.exists && viewport.contains(manage.frame) { break }
+      let target = manage.exists && manage.frame.minY < viewport.minY ? down : up
+      middle.press(forDuration: 0.1, thenDragTo: target, withVelocity: .slow, thenHoldForDuration: 0.3)
+    }
+    visible(manage)
+    XCTAssertTrue(viewport.contains(manage.frame), "Inspect the entire large-text action")
     XCTAssertGreaterThanOrEqual(manage.frame.height, 44)
     XCTAssertLessThanOrEqual(manage.frame.maxX, app.frame.maxX)
     attachScreen("Accessibility-size planner controls")
@@ -298,8 +308,10 @@ final class PreviewUITests: XCTestCase {
     option.tap()
     app.buttons["Save"].tap()
     let generate = app.buttons["Generate 14-day preview"]
-    visible(generate)
     try requestCapture("motion-normal-start")
+    app.terminate()
+    app.launch()
+    reveal(generate, upward: true)
     generate.tap()
     try captureReport("13-feasible-schedule", status: "Fully Scheduled", scheduledMinutes: 30)
     try requestCapture("motion-normal-stop")
@@ -317,9 +329,10 @@ final class PreviewUITests: XCTestCase {
     visible(discardPreview)
     discardPreview.tap()
     enableSystemReduceMotion()
-    for _ in 0..<3 where !generate.isHittable { app.swipeDown() }
-    visible(generate)
     try requestCapture("motion-reduced-start")
+    app.terminate()
+    app.launch()
+    reveal(generate, upward: true)
     generate.tap()
     verifyReport("Fully Scheduled", scheduledMinutes: 30)
     try requestCapture("motion-reduced-stop")
