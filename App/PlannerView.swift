@@ -38,7 +38,7 @@ struct PlannerView: View {
               generateButton
             }
             Text(
-              "Generate creates a preview. Your approved schedule changes only when you approve it."
+              "Your approved schedule changes only when you approve a preview."
             )
             .font(.caption)
             .fixedSize(horizontal: false, vertical: true)
@@ -163,7 +163,7 @@ struct PlannerView: View {
     if let approved = store.state.approvedPlan {
       if approved.isStale(input: store.state.input, timeZoneID: store.state.timeZoneID)
         || !approved.report.context.isOnPlanningDay(.now) {
-        return "Your approved plan needs a refresh."
+        return "Refresh the approved plan."
       }
       if let next = approved.report.sessions.first(where: { $0.end > .now }),
          let task = approved.input.tasks.first(where: { $0.id == next.taskID }) {

@@ -57,10 +57,12 @@ struct FieldNotesMasthead: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 6) {
-      Text(eyebrow)
-        .font(.caption.weight(.semibold))
-        .foregroundStyle(FieldNotes.mint)
-        .fixedSize(horizontal: false, vertical: true)
+      if !typeSize.isAccessibilitySize {
+        Text(eyebrow)
+          .font(.caption.weight(.semibold))
+          .foregroundStyle(FieldNotes.mint)
+          .fixedSize(horizontal: false, vertical: true)
+      }
       Text(title)
         .font(.system(.title, design: .serif).weight(.semibold))
         .fixedSize(horizontal: false, vertical: true)

@@ -308,6 +308,8 @@ final class PreviewUITests: XCTestCase {
     option.tap()
     app.buttons["Save"].tap()
     let generate = app.buttons["Generate 14-day preview"]
+    app.tabBars.buttons["Settings"].tap()
+    visible(app.navigationBars["Settings"])
     try requestCapture("motion-normal-start")
     app.terminate()
     app.launch()
@@ -329,6 +331,8 @@ final class PreviewUITests: XCTestCase {
     visible(discardPreview)
     discardPreview.tap()
     enableSystemReduceMotion()
+    app.tabBars.buttons["Settings"].tap()
+    visible(app.navigationBars["Settings"])
     try requestCapture("motion-reduced-start")
     app.terminate()
     app.launch()
