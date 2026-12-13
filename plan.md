@@ -53,7 +53,7 @@ Phase 6 exercises and fixes confirmed functional defects in workload, planner an
 
 ## Traceability
 
-The approved [Field Notes design system](docs/design/design-system.md) is implemented locally under T7-001 and T7-002. The app uses native assets and SwiftUI presentation while retaining the existing store and domain contracts. Native verification is pending.
+The approved [Field Notes design system](docs/design/design-system.md) is implemented under T7-001 and T7-002. The app uses native assets and SwiftUI presentation while retaining the existing store and domain contracts. Phase 7.1 verifies the native build, all 27 checks, both appearances, large type, Reduce Motion, final icon and four artifacts against the [Phase 7 report](docs/phase-7-report.md).
 
 | Principles | Requirement | Component | Task | Existing evidence or verification |
 |---|---|---|---|---|

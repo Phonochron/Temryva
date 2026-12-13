@@ -1,6 +1,6 @@
 # Temryva
 
-Temryva 0.2.0 uses a provisional calendar-progress app icon. Final visual identity will be reviewed in Phase 7. [Phase 4.1 CI](https://github.com/Phonochron/Temryva/actions/runs/48966672121) passed all 14 regression tests and both upgrade checks. Appetize runtime verification is pending.
+Temryva 0.2.0 is a native iOS study planner with the Field Notes design and Temryva Monogram icon. [Phase 4.1 CI](https://github.com/Phonochron/Temryva/actions/runs/48966672121) passed all 14 regression tests and both upgrade checks. Appetize runtime verification is pending.
 
 An offline iPhone planner that compares academic workload with available study time. Swift 6, SwiftUI, SwiftData; iOS 17 minimum. No third-party runtime dependencies.
 
@@ -8,7 +8,7 @@ The [Phase 1 build](https://github.com/Phonochron/Temryva/actions/runs/489540548
 
 ## Project specifications
 
-The [Phase 7 report](docs/phase-7-report.md) records the approved native Field Notes implementation and Temryva Monogram. Native CI verification is pending.
+The [Phase 7 report](docs/phase-7-report.md) records native simulator, design and accessibility results, including the remaining closure gates.
 
 See [constitution](constitution.md), [product specification](spec.md), [technical plan](plan.md) and [task backlog](tasks.md). [Phase 5 audit](docs/phase-5-report.md) records current evidence and gaps.
 

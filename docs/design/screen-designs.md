@@ -14,7 +14,7 @@ Open the [interactive Field Notes design study](preview.html) locally in a brows
 | What-if | Draft status, Baseline / Proposed / Difference with units and explicit signs. Report feasibility change and sessions added or removed. Keep Edit, Apply and Discard. An increase in required work uses neutral styling. |
 | Settings | Native time zone picker, scheduling rules and privacy. Keep the current zone legible and read controls in order. |
 
-The review prototype illustrates hierarchy, texture and movement. Native SwiftUI source implements the approved direction. Simulator evidence is pending. Metrics still read directly from existing planner reports and scenario drafts.
+The review prototype illustrates hierarchy, texture and movement. The [native evidence](../phase-7-report.md) compares the Field Notes screens with the Phase 6.1 simulator baseline. Metrics read directly from planner reports and scenario drafts.
 
 ## Implementation and verification sequence
 

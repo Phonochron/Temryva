@@ -44,11 +44,11 @@ All rows are required. Implementation status describes observed source. Phase 4.
 
 ## Edge cases and limitations
 
-Cover no courses or availability, invalid references, completed or overdue work, exact deadlines, work outside the horizon, short session tails, overlapping windows, overnight recurrence, DST gaps and overlaps, stale revisions, save failure and unsupported schema. Current UI automation demonstrates navigation and screenshots with partial fixture entry. Phase 6 exercised a feasible populated preview, persisted approval and scenario behavior. Full accessibility, physical-device upgrades and device-matrix coverage remain incomplete. The latest Appetize build awaits runtime confirmation. Final identity is planned for Phase 7.
+Cover no courses or availability, invalid references, completed or overdue work, exact deadlines, work outside the horizon, short session tails, overlapping windows, overnight recurrence, DST gaps and overlaps, stale revisions, save failure and unsupported schema. Current UI automation demonstrates navigation and screenshots with fictional fixtures. Phase 6 exercised a feasible populated preview, persisted approval and scenario behavior. Full accessibility, physical-device upgrades and device-matrix coverage remain incomplete. The latest Appetize build awaits runtime confirmation.
 
 ## Presentation review
 
-The approved [Field Notes layouts](docs/design/screen-designs.md) map planner and scenario states to readable, adaptive presentations. The implementation preserves approval, discard, session placement and persistence semantics. Native accessibility and regression evidence remain pending.
+The approved [Field Notes layouts](docs/design/screen-designs.md) map planner and scenario states to readable, adaptive presentations. The implementation preserves approval, discard, session placement and persistence semantics. NFR-A11Y-001 evidence includes the largest accessibility text size, clipping and element-description audits, explicit status labels and system Reduce Motion. See the [Phase 7 report](docs/phase-7-report.md) for recorded results and remaining coverage.
 
 ## Open questions
 

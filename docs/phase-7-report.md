@@ -1,6 +1,6 @@
 # Phase 7 Field Notes implementation report
 
-**PARTIAL PASS.** Field Notes and Concept C were explicitly approved and are implemented in the local iOS target. T7-001 identity integration and T7-002 screen changes are ready for native verification. Push and workflow dispatch require approval.
+**PARTIAL PASS.** The native identity gate is verified and T7-001 is closed. T7-002 remains open because the largest-text accessibility audit still reports clipping. Temryva remains at 0.2.0 with bundle identifier `com.example.AdaptiveStudyPlanner`.
 
 - [Visual audit](design/visual-audit.md) maps the 13 Phase 6.1 screenshot targets to observations and proposals.
 - [Design system](design/design-system.md) records Field Notes tokens, component rules, actual contrast calculations and motion behavior.
@@ -27,10 +27,61 @@ The original app version 0.2.0, bundle ID, iOS 17 deployment target, StudyPlanne
 
 ## Native test plan and evidence boundary
 
-The 27-test Phase 6.1 run is historical evidence. The existing tests and upgrade probes remain wired in. The UI test retains the Phase 6 behavior and semantic assertions, adjusts scrolling for the redesigned layout, and adds the accessibility-size planner screen plus scoped native clipping and element-description audits. The screenshot manifest retains SC-01 through SC-13, adds SC-14 for large type and expects 19 PNGs across appearances. Review native light/dark captures and compare with the Phase 6 baseline. Verify animation and Reduce Motion on the simulator and inspect the compiled icon and the Home screen where accessible. Audit results do not substitute for VoiceOver interaction.
+The [Phase 6.1 baseline](https://github.com/Phonochron/Temryva/actions/runs/49093111559) passed all 27 checks. The first [Phase 7.1 run](https://github.com/Phonochron/Temryva/actions/runs/49097799948) tested `624b3953c15783599c0337aec3517c0e7f6524da` with Xcode 16.4, Swift 6.1.2 and an iPhone 16 Pro simulator on iOS 18.6. Native ARM64 compilation, launch, 17 package tests, seven hosted tests and two store upgrade probes succeeded. The UI test reached all captures and failed the native text-clipping audit at the largest accessibility text size. The report is 26 passing checks and one failing check for that run.
 
-Local Swift source parsing, Python parsing, workflow lint, asset JSON, approved icon bytes/dimensions, Xcode source references and screenshot manifest mapping were checked. SwiftPM on Windows could not build SwiftShims and stopped before test selection. No Phase 7 native compilation, simulator, XCTest or screenshot run is available. No Phase 7 artifacts have been published.
+The downloaded application ZIP passed integrity checks. Its executable is ARM64 with simulator platform metadata. The compiled bundle contains `Assets.car` and the 120 x 120 px primary iPhone icon, which remains distinguishable at 40 px. Home Screen appearance and manual VoiceOver were outside this evidence.
 
-G01–G05 have audit, design, contrast, icon and approval evidence. G06–G12 have scoped implementation evidence. G13–G18 require actual CI results and simulator review. G19 maps T7-001 to NFR-A11Y-001 and NFR-REL-001 and retains the existing functional requirements for T7-002. G20 publication and subsequent fixes require authorization.
+The active 1024 x 1024, 8-bit RGB icon source matches the approved Concept C PNG byte for byte. The earlier calendar-progress icon remains in `docs/branding`. The SwiftData permission error in the hosted log was emitted by the passing read-only-store test, which deliberately exercises save rejection and checks that disk state survives.
 
-The design-accessibility skill shaped contrast pairings, adaptive comparisons, icon size review and Reduce Motion. SwiftUI engineering retained native sheets and forms and kept transitions in view state. Spec-driven-development mapped the two tasks to implementation and verification gates. The testing skill preserved existing screenshots and behavioral assertions while adding a scoped audit. Retain 0.2.0 until the native gate is complete and propose the next milestone separately.
+All four first-run artifacts were downloaded and inspected. The results archive contains the hosted tests, UI test and both upgrade XCTest bundles. The downloaded before and after snapshots matched byte for byte, including the fictional workload and approved schedule. Both files are 2,165 bytes with SHA-256 `70d9edfcc61d481b72e1acd819878e7b466ce3636fe31cf5c43d668d0183e4c8`.
+
+The first run's manifest and 19 decoded 1206 x 2622 PNGs were reviewed against the Phase 6.1 native captures. SC-01 retains the first-use controls and adds ruled paper and a green masthead. SC-02 through SC-05 retain the editable forms and show task details before expansion. SC-06 shows the empty feasibility report. SC-07 and SC-08 retain scenario entry and settings. SC-09 prioritizes Generate once input exists. SC-10 labels baseline, proposed and change values. SC-11 and SC-12 visibly distinguish unsaved preview and saved approval. SC-13 shows the feasible 30-minute fixture. SC-14 shows the large-type masthead and stacked counts. The five captured Dark Mode variants use adaptive surfaces and primary accents.
+
+The [first corrective run](https://github.com/Phonochron/Temryva/actions/runs/49100275726) added explicit multiline sizing and evidence for the dated feasible session, stale approval and system Reduce Motion. The [second corrective run](https://github.com/Phonochron/Temryva/actions/runs/49103345537) tested `e24c1614eb4c1c82d6df48e9d84ca238b502c708`. It kept the complete manage action inside the viewport and let the Generate label and its explanation wrap. Both runs passed the 17 package tests, seven hosted tests and two upgrade probes and produced all 19 screenshots. The UI test still reports a native text-clipping finding at the largest type size. XCTest supplied no associated element, so the exact source remains open.
+
+The second corrective run captures both normal and system Reduce Motion video at 1206 x 2622. The native UI test asserted the iOS switch before and after enabling it. Both previews displayed the same 30 scheduled minutes and the full progress bar. The videos show the preview state and scrolling. The recordings provide limited evidence of the brief contour-settle and progress-fill animations and do not establish frame pacing.
+
+The [fourth run](https://github.com/Phonochron/Temryva/actions/runs/49116862616) tested `2abe6554558bdca06f5c40aea30084666bbd5a55`. At accessibility sizes the masthead omits its decorative eyebrow and retains its title and state copy. The shorter Planner copy reduces scrolling. The run returned 26 passing checks and produced 19 PNGs and both MP4s. Its audit log identified the clipped element as the static text within “Manage tasks and availability.”
+
+The second corrective run's audit attachment showed the final line of the Generate explanation below the tab bar. The shorter copy addresses that observed layout while retaining the approval rule. All four artifacts from that run were downloaded and inspected. Both upgrade snapshots are 2,165 bytes with SHA-256 `c61b5cda62dad14a5f28d184a5dd57fba60ab64226bffb68cdfd2b2181b16c63`.
+
+The [fifth run](https://github.com/Phonochron/Temryva/actions/runs/49119578813) tested `69e96ec4d30976766e36a0a628cc9403571d3783`. The manage button retains its wording and action. At accessibility sizes the text uses the full width without the decorative icon. The run produced all 19 PNGs and passed the ARM64 build, installation and launch. It passed 17 Swift package tests, seven hosted SwiftData tests and both upgrade probes. The UI test failed the clipping audit again. The latest issue had no associated element in the XCTest log.
+
+All four fourth-run artifacts were downloaded and independently inspected. Its two 2,165-byte snapshots match with SHA-256 `b36cc4ce920fe6d0bf7fbd6556b71568b073426ed9a44ddad7ae95357b1465d5`. The dated timeline attachment shows the fixture's 6:00 PM to 6:30 PM session in the report's GMT zone and the calculated 30-minute duration. A separate attachment shows the stale approved plan beside the action to generate a new preview.
+
+All four fifth-run artifacts were downloaded and inspected. The inner `Temryva.zip` is 485,906 bytes and passes a ZIP integrity check. The 19 PNGs match the captured manifest and tested commit. Both upgrade snapshots are 2,165 bytes and match byte for byte with SHA-256 `95bedaf2fc93b83ebae867463565b04945979fd61d93dc236a39bd6b1bbafc32`. The audit attachment shows the complete three-line Manage label and the start of the Generate explanation at the lower scroll boundary. It does not identify the audited node or distinguish scroll-boundary cropping from intrinsic text clipping. Further correction requires identifying the flagged node in an interactive native accessibility inspection.
+
+## Latest completed corrective-run artifacts
+
+| Artifact | GitHub archive size |
+|---|---:|
+| [Temryva-iOS-Simulator](https://github.com/Phonochron/Temryva/actions/runs/49119578813/artifacts/16678278884) | 481,558 bytes |
+| [ios-preview-screenshots](https://github.com/Phonochron/Temryva/actions/runs/49119578813/artifacts/16679995718) | 9,841,952 bytes |
+| [ios-test-results](https://github.com/Phonochron/Temryva/actions/runs/49119578813/artifacts/16679656916) | 224,989,319 bytes |
+| [ios-preview-logs](https://github.com/Phonochron/Temryva/actions/runs/49119578813/artifacts/16679876206) | 4,671,133 bytes |
+
+## Readiness
+
+T7-001 is closed on the approved identity, native Light and Dark evidence and compiled icon inspection. T7-002 remains open. Phase 8 readiness is blocked by the native clipping finding and incomplete animation evidence. Physical-device accessibility, manual VoiceOver and Appetize runtime remain outside the verified simulator evidence. Retain 0.2.0 for this verification. Consider 0.3.0 as the next design milestone after the closure gates pass.
+
+| Gates | Evidence through the fifth run |
+|---|---|
+| G01–G03 | Native SwiftUI compiled for ARM64 simulator, and the packaged app installed and launched. |
+| G04 | 26/27. The comprehensive UI test failed at its final accessibility audit. |
+| G05–G06 | Field Notes surfaces, masthead and controls rendered in native screenshots. The approved Concept C source compiled into the native bundle. |
+| G07–G09 | The UI flow reached workload editing, approval, discard, What-if and persisted states. The feasible fixture displayed 30 scheduled minutes out of 30 required, and the timeline identified the task, course and duration. The captured What-if comparison shows neutral differences. The source computes signed deltas from proposed minus baseline, with native evidence for nonzero deltas still pending. |
+| G10–G11 | Light and Dark variants were visually reviewed. The largest text size had a legible masthead and the complete manage action could be brought into view. The clipping audit remains open. |
+| G12–G13 | The system Reduce Motion switch was verified in the simulator. Motion playback evidence is incomplete. The native accessibility audit failed. |
+| G14–G16 | 13 original semantic targets, 19 valid native PNGs, comparison with Phase 6.1 and all four downloaded artifact categories. |
+| G17–G18 | SDD links and requirement IDs remain in place. The accessibility issue blocks closure. |
+
+## First run artifacts
+
+| Artifact | GitHub archive size |
+|---|---:|
+| [Temryva-iOS-Simulator](https://github.com/Phonochron/Temryva/actions/runs/49097799948/artifacts/16668694615) | 474,260 bytes |
+| [ios-preview-screenshots](https://github.com/Phonochron/Temryva/actions/runs/49097799948/artifacts/16670391553) | 5,605,415 bytes |
+| [ios-test-results](https://github.com/Phonochron/Temryva/actions/runs/49097799948/artifacts/16669743256) | 189,060,828 bytes |
+| [ios-preview-logs](https://github.com/Phonochron/Temryva/actions/runs/49097799948/artifacts/16670411654) | 3,812,011 bytes |
+
+The design-accessibility skill shaped contrast pairings, adaptive comparisons, icon size review and Reduce Motion. SwiftUI engineering retained native sheets and forms and kept transitions in view state. Spec-driven-development mapped the two tasks to implementation and verification gates. The testing skill preserved existing screenshots and behavioral assertions while adding a scoped audit.
