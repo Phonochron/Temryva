@@ -20,7 +20,7 @@ Machine learning, generative AI, sync, authentication, social features, subscrip
 
 ## Functional requirements and acceptance
 
-All rows are required. Implementation status describes observed source. Evidence refers to Phase 4.1 run 48966672121 unless noted.
+All rows are required. Implementation status describes observed source. Phase 4.1 is the historical baseline. Phase 6.1 combines domain, hosted persistence and UI evidence in the [functional audit](docs/phase-6-report.md).
 
 | ID | Requirement and acceptance | Implementation and source | Evidence and remaining check |
 |---|---|---|---|
@@ -44,7 +44,7 @@ All rows are required. Implementation status describes observed source. Evidence
 
 ## Edge cases and limitations
 
-Cover no courses or availability, invalid references, completed or overdue work, exact deadlines, work outside the horizon, short session tails, overlapping windows, overnight recurrence, DST gaps and overlaps, stale revisions, save failure and unsupported schema. Current UI automation demonstrates navigation and screenshots with partial fixture entry. Populated saved schedules, complete functional validation, accessibility and physical-device upgrades remain incomplete. The latest Appetize build awaits runtime confirmation. Final identity is planned for Phase 7.
+Cover no courses or availability, invalid references, completed or overdue work, exact deadlines, work outside the horizon, short session tails, overlapping windows, overnight recurrence, DST gaps and overlaps, stale revisions, save failure and unsupported schema. Current UI automation demonstrates navigation and screenshots with partial fixture entry. Phase 6 exercised a feasible populated preview, persisted approval and scenario behavior. Full accessibility, physical-device upgrades and device-matrix coverage remain incomplete. The latest Appetize build awaits runtime confirmation. Final identity is planned for Phase 7.
 
 ## Open questions
 

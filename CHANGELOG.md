@@ -3,8 +3,8 @@
 ## Unreleased
 
 - Validate preview revision, time zone and planning day at approval. Show explicit empty workload copy.
-- Extend core, persistence and populated UI regression coverage. Native verification is pending.
-- Propose 0.3.0 for the verified functional milestone. The current preview remains 0.2.0.
+- Extend core, persistence and populated UI regression coverage. Phase 6.1 verified 27 tests and probes in native CI.
+- Retain 0.2.0 as the verified engineering preview. A separately approved milestone can advance to 0.3.0 with its own versioned build and upgrade evidence.
 
 - Add the constitution, specification, technical plan, task backlog and project-specific agent skills.
 

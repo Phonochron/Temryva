@@ -20,7 +20,7 @@ Keep scheduling logic out of SwiftUI and SwiftData. Pass an explicit start insta
 
 ## User-controlled state
 
-Generate creates a preview. The store approves only if the captured revision, report time zone and planning day still match. Updating input retains the approved plan and marks it stale. Planner also flags plans created outside the current day in the selected planning time zone. It never silently regenerates the approved schedule.
+Generate creates a preview. The store approves only if the captured input, revision, report time zone and planning day still match. Updating input retains the approved plan and marks it stale. Planner also flags plans created outside the current day in the selected planning time zone. It never silently regenerates the approved schedule.
 
 A scenario contains copied input, baseline revision and a fixed planning context. Baseline and proposed metrics use that same context. The baseline comparison is freshly evaluated from current input, rather than comparing against an older plan generated at a different time. Session changes count removed plus added `(task, start, end)` entries; a moved session counts as one removal and one addition.
 
@@ -32,4 +32,4 @@ Draft edits and Discard never write to SwiftData. Apply rejects an outdated base
 
 Eleven core tests passed historically on Windows. A later Windows toolchain attempt could not execute tests. See README.md and the Phase 0?1 report for the distinction.
 
-Core deterministic fixtures are finite. Populate and verify end-to-end planner and scenario flows, save failure, time zone changes, accessibility, Dynamic Type and actual offline operation in later phases. The proposed 100-task target remains unmeasured. Latest Appetize execution and physical-device upgrade remain unverified. Usability and competitor research were not performed. See spec.md, plan.md and tasks.md for acceptance, benchmark conditions and follow-up work.
+Core deterministic fixtures are finite. Phase 6.1 verified populated planner and scenario flows, read-only save failure, selected-zone boundaries and the unchanged simulator upgrade path. See the [functional audit](phase-6-report.md). Broader accessibility, Dynamic Type and offline-device checks remain separate. The proposed 100-task target remains unmeasured. Latest Appetize execution and physical-device upgrade remain unverified. Usability and competitor research were not performed. See spec.md, plan.md and tasks.md for acceptance, benchmark conditions and follow-up work.

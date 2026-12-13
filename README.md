@@ -10,7 +10,7 @@ The [Phase 1 build](https://github.com/Phonochron/Temryva/actions/runs/489540548
 
 See [constitution](constitution.md), [product specification](spec.md), [technical plan](plan.md) and [task backlog](tasks.md). [Phase 5 audit](docs/phase-5-report.md) records current evidence and gaps.
 
-The [Phase 6 audit](docs/phase-6-report.md) records the current correctness changes and native verification gaps.
+The [Phase 6 audit](docs/phase-6-report.md) records the correctness changes, native test evidence and scope limits.
 
 ## Run on macOS
 

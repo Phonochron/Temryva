@@ -39,7 +39,7 @@ Tasks order by deadline, higher priority and lexical UUID. Exclude completed tas
 
 StoredPlanner schema version 1 wraps a Codable PlannerState payload with inputs, revision, time zone and approved plan. Scenario Apply validates baseline revision and persists the new state as one SwiftData write. PlannerStore keeps the previous payload and only publishes updated state on successful save. Expose decode, version and storage failures without resetting. Preserve the app bundle identifier and verify version changes against old fixture stores. In-place simulator upgrade from 0.1.0 to 0.2.0 has equivalent snapshots in run 48966672121. Plan explicit migration and rollback before introducing incompatible schema changes. Sandbox paths can relocate during installation.
 
-Approval checks the captured revision, report time zone and selected planning day at the store boundary. The planner uses the same zone-aware day check for stale display. See the [Phase 6 evidence](docs/phase-6-report.md).
+Approval checks the captured input, revision, report time zone and selected planning day at the store boundary. The planner uses the same zone-aware day check for stale display. See the [Phase 6 evidence](docs/phase-6-report.md).
 
 ## Performance protocol
 

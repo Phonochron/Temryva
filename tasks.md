@@ -1,10 +1,10 @@
 # Temryva execution backlog
 
-Phase 6 work is in progress. Later tasks remain proposed. Authorize the phase before implementation. Phase 4.1 is historical and complete for engineering verification, with 16 tests and nine PNGs in run 48966672121.
+Phase 6 functional tasks were verified through domain, hosted and UI evidence. Later tasks remain proposed. Authorize the phase before implementation. Phase 4.1 is historical and complete for engineering verification, with 16 tests and nine PNGs in run 48966672121.
 
 ## T6-001 Audit workload editing
 
-- Phase 6. Status **In progress, native verification pending**. See [Phase 6 report](docs/phase-6-report.md).
+- Phase 6. Status **Verified in Phase 6.1**. See [Phase 6 report](docs/phase-6-report.md).
 - Requirements `FR-WORK-001`, `FR-WORK-002`. Constitution C04, C06, C09.
 - Dependencies Phase 4.1.
 - Sources App/InputEditor.swift, App/PlannerStore.swift.
@@ -15,7 +15,7 @@ Phase 6 work is in progress. Later tasks remain proposed. Authorize the phase be
 
 ## T6-002 Audit preview and feasibility
 
-- Phase 6. Status **In progress, native verification pending**. See [Phase 6 report](docs/phase-6-report.md).
+- Phase 6. Status **Verified in Phase 6.1**. See [Phase 6 report](docs/phase-6-report.md).
 - Requirements `FR-PLAN-001`, `FR-PLAN-002`, `FR-PLAN-003`. Constitution C03, C04, C05, C06.
 - Dependencies T6-001.
 - Sources App/PlannerView.swift, App/ReportView.swift, Sources/StudyPlannerCore/Scheduler.swift.
@@ -26,7 +26,7 @@ Phase 6 work is in progress. Later tasks remain proposed. Authorize the phase be
 
 ## T6-003 Audit scenarios and failure recovery
 
-- Phase 6. Status **In progress, native verification pending**. See [Phase 6 report](docs/phase-6-report.md).
+- Phase 6. Status **Verified in Phase 6.1**. See [Phase 6 report](docs/phase-6-report.md).
 - Requirements `FR-SCEN-001`, `FR-SCEN-002`, `NFR-DATA-001`. Constitution C06, C07, C09.
 - Dependencies T6-002.
 - Sources App/ScenarioView.swift, App/PlannerStore.swift, Sources/StudyPlannerCore/Scenario.swift.
