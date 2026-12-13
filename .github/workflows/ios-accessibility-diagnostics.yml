@@ -1,0 +1,45 @@
+name: iOS Accessibility Diagnostics
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  planner-audit:
+    runs-on: macos-15
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Boot simulator and report toolchain
+        run: |
+          mkdir -p build-logs results
+          xcodebuild -version | tee build-logs/toolchain.log
+          python3 scripts/ios/preview.py select
+          udid=$(plutil -extract uuid raw build-logs/device.json)
+          xcrun simctl bootstatus "$udid" -b
+          xcrun simctl ui "$udid" appearance light
+      - name: Audit Planner viewports
+        run: |
+          bash scripts/ios/test.sh TemryvaUITests TemryvaUITests/PreviewUITests/testLargestPlannerAccessibilityDiagnostics
+      - name: Export XCTest evidence
+        if: always()
+        run: |
+          bundle=results/TemryvaUITests.xcresult
+          if [[ -d "$bundle" ]]; then
+            xcrun xcresulttool get test-results summary --path "$bundle" > results/summary.json
+            xcrun xcresulttool export attachments --path "$bundle" --output-path results/attachments
+          fi
+      - name: Upload focused audit evidence
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: ios-accessibility-diagnostics
+          path: |
+            results/*.log
+            results/summary.json
+            results/attachments/
+            build-logs/device.json
+            build-logs/toolchain.log
+          if-no-files-found: error

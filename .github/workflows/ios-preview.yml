@@ -134,7 +134,7 @@ jobs:
           python3 scripts/ios/preview.py capture > build-logs/capture.log 2>&1 &
           watcher=$!
           trap 'kill "$watcher" 2>/dev/null || true' EXIT
-          bash scripts/ios/test.sh TemryvaUITests
+          bash scripts/ios/test.sh TemryvaUITests TemryvaUITests/PreviewUITests/testPlannerScreens
 
       - name: Validate PNGs and record coverage
         if: always() && steps.launch.outcome == 'success'

@@ -19,6 +19,89 @@ final class PreviewUITests: XCTestCase {
     add(attachment)
   }
 
+  func testLargestPlannerAccessibilityDiagnostics() throws {
+    continueAfterFailure = false
+    app.launch()
+    let manage = app.buttons["Manage tasks and availability"]
+    visible(manage)
+    manage.tap()
+    app.buttons["Add course"].tap()
+    app.buttons["Add task"].tap()
+    app.buttons["Save"].tap()
+    let generate = app.buttons["Generate 14-day preview"]
+    reveal(generate, upward: true)
+    generate.tap()
+    let approve = app.buttons["Approve this plan"]
+    reveal(approve, upward: true)
+    approve.tap()
+
+    app.terminate()
+    app.launchArguments = [
+      "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
+    ]
+    app.launch()
+    let heading = app.staticTexts["field-notes-accessibility-heading"]
+    visible(heading)
+    try diagnoseAccessibility("approved-top")
+    centerForAudit(manage)
+    try diagnoseAccessibility("approved-workload")
+    centerForAudit(generate)
+    try diagnoseAccessibility("approved-generate")
+    generate.tap()
+    let discard = app.buttons["Discard preview"]
+    centerForAudit(discard)
+    try diagnoseAccessibility("active-preview")
+    centerForAudit(app.staticTexts["Over Capacity"].firstMatch)
+    try diagnoseAccessibility("feasibility")
+
+    // Preserve the historical audit viewport with an empty workload and a stale approval.
+    app.terminate()
+    app.launchArguments = []
+    app.launch()
+    visible(manage)
+    manage.tap()
+    for name in ["New assignment", "New course"] {
+      let row = app.buttons[name].firstMatch
+      visible(row)
+      row.swipeLeft()
+      app.buttons["Delete"].firstMatch.tap()
+    }
+    app.buttons["Save"].tap()
+    app.terminate()
+    app.launchArguments = [
+      "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
+    ]
+    app.launch()
+    visible(heading)
+    try diagnoseAccessibility("empty-stale-top")
+    centerForAudit(manage)
+    try diagnoseAccessibility("empty-stale-workload")
+    centerForAudit(generate)
+    try diagnoseAccessibility("empty-stale-generate")
+  }
+
+  private func diagnoseAccessibility(_ checkpoint: String) throws {
+    attachScreen(checkpoint)
+    let tree = app.debugDescription
+    let attachment = XCTAttachment(string: tree)
+    attachment.name = "\(checkpoint)-hierarchy"
+    attachment.lifetime = .keepAlways
+    add(attachment)
+    print("Accessibility checkpoint \(checkpoint): UICTContentSizeCategoryAccessibilityXXXL, Light, window \(app.frame)")
+    let original = continueAfterFailure
+    continueAfterFailure = true
+    defer { continueAfterFailure = original }
+    try app.performAccessibilityAudit(for: [.textClipped, .sufficientElementDescription]) { issue in
+      print("Accessibility issue [\(checkpoint)] \(issue.auditType.rawValue): \(issue.detailedDescription)")
+      if let element = issue.element {
+        print("identifier=\(element.identifier), label=\(element.label), value=\(String(describing: element.value)), frame=\(element.frame); parent hierarchy in \(checkpoint)-hierarchy")
+      } else {
+        print("Accessibility issue [\(checkpoint)] has no associated element")
+      }
+      return false
+    }
+  }
+
   private func reveal(_ element: XCUIElement, upward: Bool) {
     for _ in 0..<4 where !element.isHittable {
       if upward { app.swipeUp() } else { app.swipeDown() }
@@ -199,24 +282,24 @@ final class PreviewUITests: XCTestCase {
     XCTAssertTrue(app.frame.contains(heading.frame))
     try requestCapture("14-large-type-planner")
     let manage = app.buttons["Manage tasks and availability"]
+    centerForAudit(manage)
+    XCTAssertGreaterThanOrEqual(manage.frame.height, 44)
+    XCTAssertLessThanOrEqual(manage.frame.maxX, app.frame.maxX)
+    try diagnoseAccessibility("Accessibility-size planner controls")
+  }
+
+  private func centerForAudit(_ element: XCUIElement) {
     let viewport = app.frame.insetBy(dx: 0, dy: 100)
     let middle = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
     let up = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.43))
     let down = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.77))
     for _ in 0..<8 {
-      if manage.exists && viewport.contains(manage.frame) { break }
-      let target = manage.exists && manage.frame.minY < viewport.minY ? down : up
+      if element.exists && viewport.contains(element.frame) { break }
+      let target = element.exists && element.frame.minY < viewport.minY ? down : up
       middle.press(forDuration: 0.1, thenDragTo: target, withVelocity: .slow, thenHoldForDuration: 0.3)
     }
-    visible(manage)
-    XCTAssertTrue(viewport.contains(manage.frame), "Inspect the entire large-text action")
-    XCTAssertGreaterThanOrEqual(manage.frame.height, 44)
-    XCTAssertLessThanOrEqual(manage.frame.maxX, app.frame.maxX)
-    attachScreen("Accessibility-size planner controls")
-    try app.performAccessibilityAudit(for: [.textClipped, .sufficientElementDescription]) { issue in
-      print("Accessibility audit: \(issue.detailedDescription) \(issue.element?.debugDescription ?? "")")
-      return false
-    }
+    visible(element)
+    XCTAssertTrue(viewport.contains(element.frame), "Inspect the entire large-text element")
   }
 
   private func verifyWorkloadEdits(manage: XCUIElement) throws {
