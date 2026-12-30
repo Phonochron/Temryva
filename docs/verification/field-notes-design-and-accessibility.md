@@ -2,10 +2,10 @@
 
 **PARTIAL PASS.** T7-001 is closed. Phase 7.2 cleared the two reproducible Generate-label findings. Unidentified largest-text findings still block T7-002. Temryva remains at 0.2.0 with bundle identifier `com.example.AdaptiveStudyPlanner`.
 
-- [Visual audit](design/visual-audit.md) maps the 13 Phase 6.1 screenshot targets to observations and proposals.
-- [Design system](design/design-system.md) records Field Notes tokens, component rules, actual contrast calculations and motion behavior.
-- [Screen designs](design/screen-designs.md) documents states and the planned sequence. [Interactive browser study](design/preview.html) demonstrates representative layouts and transitions. It is a design proposal with fictional data.
-- [Icon concepts](design/icon-concepts/README.md) compares three original 1024 x 1024 PNGs, including 60, 40 and 20 px previews.
+- [Visual audit](../archive/field-notes/visual-audit.md) maps the 13 Phase 6.1 screenshot targets to observations and proposals.
+- [Design system](../archive/field-notes/design-system.md) records Field Notes tokens, component rules, actual contrast calculations and motion behavior.
+- [Screen designs](../archive/field-notes/screen-designs.md) documents states and the planned sequence. [Interactive browser study](../archive/field-notes/interface-preview.html) demonstrates representative layouts and transitions. It is a design proposal with fictional data.
+- [Icon concepts](../archive/field-notes/icons/README.md) compares three original 1024 x 1024 PNGs, including 60, 40 and 20 px previews.
 
 ## Verification and changes from review
 
@@ -123,20 +123,4 @@ All four retry artifacts were downloaded and inspected. The inner 489,284-byte `
 
 ## Phase 7.2 interactive investigation procedure
 
-Use a disposable simulator and fictional data. This procedure is prepared for interactive diagnosis.
-
-For an existing bundle on macOS, export its summary and attachments with Xcode 16.4:
-
-```bash
-xcrun xcresulttool get test-results summary --path TemryvaUITests.xcresult
-xcrun xcresulttool export attachments --path TemryvaUITests.xcresult --output-path audit-attachments
-```
-
-1. Check out the tested application SHA and open `Temryva.xcodeproj` on a Mac with Xcode 16.4. Select the Temryva scheme and an available iPhone simulator. Run the app.
-2. Open **Xcode → Open Developer Tool → Accessibility Inspector**. Select the simulator and the running Temryva process in the target chooser. In the simulator, select Light appearance.
-3. At standard text size, open Manage tasks and availability. Add one course and one 60-minute task and save without adding availability. Generate and approve the Over Capacity report.
-4. In simulator Settings, open **Accessibility → Display & Text Size → Larger Text**. Enable Larger Accessibility Sizes and move the slider to the largest setting. Return to Temryva and confirm that the workload values stack vertically and the controls wrap.
-5. In the Inspector's Audit tab, run an audit at the top of the Planner, then at Workload, Generate, and the approved report. Generate a new preview and repeat at Preview Actions and Feasibility. Record the viewport and scroll position for each finding.
-6. Return to standard text size, remove the task and then the course, and save while retaining the earlier approval. Restore the largest text setting. Audit the stale Planner with the entire Manage button in view and the Generate explanation near the lower edge.
-7. Select the issue in the Inspector. Record the issue, element and parent role, identifier, label, value, bounds, hierarchy, appearance and Dynamic Type setting. Save the audit report and full simulator screenshot. Repeat after centering the flagged element. Check whether text remains clipped inside its bounds when the whole element and parent are visible.
-8. Record the simulator model, runtime, Xcode version and commit. Attach the first and centered captures and record the confirmed correction. Re-run the focused audit and the complete regression workflow to verify any fix.
+The [Phase 7.3 Mac accessibility lab](field-notes-accessibility-inspection.md) expands this procedure with the pinned checkout, exact fixture, checkpoint views and evidence template. Interactive evidence remains pending.

@@ -4,7 +4,7 @@ Phase 6 functional tasks were verified through domain, hosted and UI evidence. L
 
 ## T6-001 Audit workload editing
 
-- Phase 6. Status **Verified in Phase 6.1**. See [Phase 6 report](docs/phase-6-report.md).
+- Phase 6. Status **Verified in Phase 6.1**. See [Phase 6 report](docs/verification/scheduling-and-persistence-regression.md).
 - Requirements `FR-WORK-001`, `FR-WORK-002`. Constitution C04, C06, C09.
 - Dependencies Phase 4.1.
 - Sources App/InputEditor.swift, App/PlannerStore.swift.
@@ -15,7 +15,7 @@ Phase 6 functional tasks were verified through domain, hosted and UI evidence. L
 
 ## T6-002 Audit preview and feasibility
 
-- Phase 6. Status **Verified in Phase 6.1**. See [Phase 6 report](docs/phase-6-report.md).
+- Phase 6. Status **Verified in Phase 6.1**. See [Phase 6 report](docs/verification/scheduling-and-persistence-regression.md).
 - Requirements `FR-PLAN-001`, `FR-PLAN-002`, `FR-PLAN-003`. Constitution C03, C04, C05, C06.
 - Dependencies T6-001.
 - Sources App/PlannerView.swift, App/ReportView.swift, Sources/StudyPlannerCore/Scheduler.swift.
@@ -26,7 +26,7 @@ Phase 6 functional tasks were verified through domain, hosted and UI evidence. L
 
 ## T6-003 Audit scenarios and failure recovery
 
-- Phase 6. Status **Verified in Phase 6.1**. See [Phase 6 report](docs/phase-6-report.md).
+- Phase 6. Status **Verified in Phase 6.1**. See [Phase 6 report](docs/verification/scheduling-and-persistence-regression.md).
 - Requirements `FR-SCEN-001`, `FR-SCEN-002`, `NFR-DATA-001`. Constitution C06, C07, C09.
 - Dependencies T6-002.
 - Sources App/ScenarioView.swift, App/PlannerStore.swift, Sources/StudyPlannerCore/Scenario.swift.
@@ -37,7 +37,7 @@ Phase 6 functional tasks were verified through domain, hosted and UI evidence. L
 
 ## T7-001 Define native design and final identity
 
-- Phase 7. Status **Closed**. The approved Field Notes identity rendered in Light and Dark Mode, and the approved Monogram was verified in the native ARM64 bundle. See the [Phase 7 report](docs/phase-7-report.md).
+- Phase 7. Status **Closed**. The approved Field Notes identity rendered in Light and Dark Mode, and the approved Monogram was verified in the native ARM64 bundle. See the [Phase 7 report](docs/verification/field-notes-design-and-accessibility.md).
 - Requirements `NFR-A11Y-001`, `NFR-REL-001`. Constitution C01, C10, C14.
 - Dependencies T6-003.
 - Sources App/Assets.xcassets, App/PlannerView.swift.
@@ -57,12 +57,20 @@ Phase 6 functional tasks were verified through domain, hosted and UI evidence. L
 - Acceptance. Existing actions remain reachable and values remain readable without clipping.
 - Evidence. Before/after captures and accessibility findings.
 
+## T7-003 Redesign the native planner
+
+- Status **Implemented locally. Native verification pending.** The approved design replaces the Field Notes presentation and supports iOS 17 and later.
+- Requirements `FR-WORK-001`, `FR-WORK-002`, `FR-PLAN-003`, `FR-SCEN-001`, `FR-SCEN-002`, `NFR-A11Y-001`, `NFR-PERF-001`.
+- Today displays the next session and the workload covered by an approved plan. Plan owns previews and What-if. Workload opens focused editors.
+- Test navigation, draft behavior, the largest accessibility text size, both appearances, and Reduce Motion on a simulator. Profile scheduling and animation on a physical device.
+- See the [research and interactive concept](docs/design/interface-design.md).
+
 ## T8-001 Expand functional and device regression
 
 - Phase 8. Status **Not started**.
 - Requirements `FR-WORK-001`, `FR-WORK-002`, `FR-PLAN-001`, `FR-PLAN-002`, `FR-PLAN-003`, `FR-SCEN-001`, `FR-SCEN-002`, `NFR-DATA-001`, `NFR-A11Y-001`, `NFR-PRIV-001`. Constitution C02, C03, C04, C07, C09, C10.
 - Dependencies T7-002.
-- Sources Tests/StudyPlannerCoreTests/SchedulerTests.swift, AppTests/PersistenceTests.swift, PreviewUITests.swift, scripts/ios/upgrade.sh.
+- Sources Tests/StudyPlannerCoreTests/SchedulerTests.swift, AppTests/PersistenceTests.swift, UITests/PlannerFlowUITests.swift, scripts/ios/verify-store-upgrade.sh.
 - Steps. Add deterministic generated and DST edge fixtures. Verify saved populated flows, offline smoke, accessibility and upgrade across supported device coverage. Run student sessions if feasible.
 - Tests. Package, hosted and UI tests plus device checklist.
 - Acceptance. Record tested OS/device matrix, invariant coverage and usability gaps. Separate physical-device and simulator evidence.
@@ -84,7 +92,7 @@ Phase 6 functional tasks were verified through domain, hosted and UI evidence. L
 - Phase 9. Status **Not started**.
 - Requirements `NFR-REL-001`, `NFR-PRIV-001`. Constitution C11, C12, C13, C14.
 - Dependencies T8-001 T8-002.
-- Sources README.md, CHANGELOG.md, docs/ios-preview-guide.md, .github/workflows/ios-preview.yml.
+- Sources README.md, CHANGELOG.md, docs/guides/ios-simulator-preview.md, .github/workflows/ios-preview.yml.
 - Steps. Confirm version, run release checklist, capture approved screenshots and demo, document limitations and publish only with authorization.
 - Tests. Native release-candidate CI and manual Appetize smoke.
 - Acceptance. Document reproducible downloads, observed runtime, release decision and known gaps.

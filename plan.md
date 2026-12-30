@@ -12,7 +12,7 @@ flowchart TD
   Scheduler --> Foundation
 ```
 
-StudyPlannerApp creates the container with CloudKit disabled. PlannerStore is main-actor isolated and owns the saved snapshot. Views own transient drafts and call the domain module directly for preview and comparison so generation need not write to storage.
+StudyPlannerApp creates the container with CloudKit disabled. PlannerStore is main-actor isolated and owns the saved snapshot. Today reads the approved schedule, Plan owns the preview and What-if routes, and Workload opens focused editors. Preview and comparison tasks calculate from captured value snapshots away from the main actor. The views publish completed results only while their request is active. Approval and Apply still pass through PlannerStore.
 
 ## Stack and constraints
 
@@ -39,7 +39,7 @@ Tasks order by deadline, higher priority and lexical UUID. Exclude completed tas
 
 StoredPlanner schema version 1 wraps a Codable PlannerState payload with inputs, revision, time zone and approved plan. Scenario Apply validates baseline revision and persists the new state as one SwiftData write. PlannerStore keeps the previous payload and only publishes updated state on successful save. Expose decode, version and storage failures without resetting. Preserve the app bundle identifier and verify version changes against old fixture stores. In-place simulator upgrade from 0.1.0 to 0.2.0 has equivalent snapshots in run 48966672121. Plan explicit migration and rollback before introducing incompatible schema changes. Sandbox paths can relocate during installation.
 
-Approval checks the captured input, revision, report time zone and selected planning day at the store boundary. The planner uses the same zone-aware day check for stale display. See the [Phase 6 evidence](docs/phase-6-report.md).
+Approval checks the captured input, revision, report time zone and selected planning day at the store boundary. The planner uses the same zone-aware day check for stale display. See the [Phase 6 evidence](docs/verification/scheduling-and-persistence-regression.md).
 
 ## Performance protocol
 
@@ -53,7 +53,7 @@ Phase 6 exercises and fixes confirmed functional defects in workload, planner an
 
 ## Traceability
 
-The approved [Field Notes design system](docs/design/design-system.md) is implemented under T7-001 and T7-002. The app uses native assets and SwiftUI presentation while retaining the existing store and domain contracts. Phase 7.2 runs focused Planner audits separately from the 27-check regression workflow. The regression retains the end-to-end clipping audit, captures both motion settings and checks positive and negative What-if changes. See the [Phase 7 report](docs/phase-7-report.md).
+The [Field Notes design system](docs/archive/field-notes/design-system.md) and its Phase 7.2 results are historical evidence for T7-001 and T7-002. The approved [planner redesign](docs/design/interface-design.md) is tracked under T7-003 with iOS 17 as the deployment minimum. The regression suite retains the end-to-end clipping audit, captures both motion settings, and checks positive and negative What-if changes. See the [Phase 7 report](docs/verification/field-notes-design-and-accessibility.md) for the last recorded native results.
 
 | Principles | Requirement | Component | Task | Existing evidence or verification |
 |---|---|---|---|---|

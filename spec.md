@@ -10,9 +10,9 @@ The intended users are students managing multiple courses and deadlines. They ne
 
 ## Scope and journeys
 
-- **MVP-01 Academic Workload Management.** Open Manage tasks and availability, edit courses, tasks, weekly windows and commitments, then Save or Cancel.
-- **MVP-02 Adaptive Study Planning.** Generate a 14-calendar-day preview, inspect feasibility and sessions, then approve or discard. Revisit approved plans and update the planning time zone in Settings.
-- **MVP-03 What-if Scenario Analysis.** Create a draft, edit proposed inputs, compare baseline and proposed metrics, then Apply or Discard.
+- **MVP-01 Academic Workload Management.** Open Workload to edit courses, tasks, weekly windows, or commitments. Each editor offers Save and Cancel.
+- **MVP-02 Adaptive Study Planning.** Open Plan to generate a 14-calendar-day preview, inspect feasibility and sessions, then approve or discard. Today shows the next session and workload coverage for a current approved plan. Change the planning time zone from the Settings toolbar.
+- **MVP-03 What-if Scenario Analysis.** Open What-if from Plan, create a draft, edit proposed inputs, compare baseline and proposed metrics, then Apply or Discard.
 
 ## Non-goals
 
@@ -20,7 +20,7 @@ Machine learning, generative AI, sync, authentication, social features, subscrip
 
 ## Functional requirements and acceptance
 
-All rows are required. Implementation status describes observed source. Phase 4.1 is the historical baseline. Phase 6.1 combines domain, hosted persistence and UI evidence in the [functional audit](docs/phase-6-report.md).
+All rows are required. Implementation status describes observed source. Phase 4.1 is the historical baseline. Phase 6.1 combines domain, hosted persistence and UI evidence in the [functional audit](docs/verification/scheduling-and-persistence-regression.md).
 
 | ID | Requirement and acceptance | Implementation and source | Evidence and remaining check |
 |---|---|---|---|
@@ -48,7 +48,7 @@ Cover no courses or availability, invalid references, completed or overdue work,
 
 ## Presentation review
 
-The approved [Field Notes layouts](docs/design/screen-designs.md) map planner and scenario states to readable, adaptive presentations. The implementation preserves approval, discard, session placement and persistence semantics. NFR-A11Y-001 requires clipping and element-description checks at the largest accessibility text size, with explicit status labels and system Reduce Motion. FR-SCEN-001 requires signed differences with their original units and neutral treatment when a larger value is not inherently beneficial. See the [Phase 7 report](docs/phase-7-report.md) for observed results.
+The approved [planner redesign](docs/design/interface-design.md) uses native system navigation and colors on iOS 17 and later. The implementation preserves approval, discard, session placement, and persistence semantics. NFR-A11Y-001 requires clipping and element-description checks at the largest accessibility text size, with explicit status labels and system Reduce Motion. FR-SCEN-001 requires signed differences with their original units and neutral treatment when a larger value is not inherently beneficial. The [Phase 7 report](docs/verification/field-notes-design-and-accessibility.md) records prior Field Notes evidence.
 
 ## Open questions
 

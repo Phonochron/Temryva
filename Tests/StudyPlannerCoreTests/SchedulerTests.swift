@@ -115,6 +115,14 @@ final class SchedulerTests: XCTestCase {
     let saved = try draft.applying(to: state)
     XCTAssertEqual(saved.revision, state.revision + 1)
     XCTAssertEqual(saved.approvedPlan?.report, draft.proposed)
+
+    var evaluated = ScenarioDraft(state: state, context: context).evaluating(draft.input)
+    XCTAssertEqual(evaluated.proposed, draft.proposed)
+    XCTAssertEqual(evaluated.changedSessions, draft.changedSessions)
+    XCTAssertEqual(try evaluated.applying(to: state), saved)
+    evaluated.input = state.input
+    XCTAssertEqual(evaluated.proposed, evaluated.baseline)
+    XCTAssertEqual(evaluated.changedSessions, 0)
   }
 
   // Fixed instant; no dependency on Date.now.

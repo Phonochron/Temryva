@@ -16,13 +16,13 @@ jobs:
         run: |
           mkdir -p build-logs results
           xcodebuild -version | tee build-logs/toolchain.log
-          python3 scripts/ios/preview.py select
+          python3 scripts/ios/simulator-preview.py select
           udid=$(plutil -extract uuid raw build-logs/device.json)
           xcrun simctl bootstatus "$udid" -b
           xcrun simctl ui "$udid" appearance light
       - name: Audit Planner viewports
         run: |
-          bash scripts/ios/test.sh TemryvaUITests TemryvaUITests/PreviewUITests/testLargestPlannerAccessibilityDiagnostics
+          bash scripts/ios/run-xcode-tests.sh TemryvaUITests TemryvaUITests/PlannerFlowUITests/testLargestPlannerAccessibilityDiagnostics
       - name: Export XCTest evidence
         if: always()
         run: |

@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<title>Temryva · Planner concept</title>
+<style>
+  :root { color-scheme: dark; --base:#0b0b0b; --paper:#1c1c1e; --ink:#f6f6f6; --secondary:#b5b5b5; --line:#3c3c3c; --accent:#e6aa92; --on-accent:#21130e; --tab:#f6f6f6; --on-tab:#111; --glass:#1a1a1af2; }
+  :root[data-theme="light"] { color-scheme: light; --base:#f6f6f6; --paper:#fff; --ink:#161616; --secondary:#585858; --line:#d3d3d3; --accent:#8b452f; --on-accent:#fff; --tab:#181818; --on-tab:#fff; --glass:#fffffff2; }
+  :root[data-palette="slate"] { --accent:#9cc8e3; --on-accent:#101d27; }
+  :root[data-theme="light"][data-palette="slate"] { --accent:#2d5872; --on-accent:#fff; }
+  :root[data-palette="rose"] { --accent:#e0aab8; --on-accent:#27161b; }
+  :root[data-theme="light"][data-palette="rose"] { --accent:#854456; --on-accent:#fff; }
+  :root[data-palette="red"] { --accent:#ff9295; --on-accent:#2c1113; }
+  :root[data-theme="light"][data-palette="red"] { --accent:#a4313b; --on-accent:#fff; }
+  :root[data-palette="graphite"] { --accent:#d4d4d4; --on-accent:#1c1c1c; }
+  :root[data-theme="light"][data-palette="graphite"] { --accent:#424242; --on-accent:#fff; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--base); color:var(--ink); font:1rem/1.5 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif; }
+  main { max-width:28rem; min-height:100dvh; margin:auto; padding:.8rem clamp(1rem,5vw,1.4rem) 0; display:flex; flex-direction:column; }
+  header,.line { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:.6rem; }
+  header { padding-bottom:.4rem; }
+  button,input,select { font:inherit; }
+  button { min-height:44px; cursor:pointer; color:inherit; background:var(--paper); border:1px solid var(--line); border-radius:1rem; padding:.55rem .9rem; transition:background-color .16s,transform .16s; }
+  button:active { transform:scale(.97); }
+  button:focus-visible,input:focus-visible { outline:2px solid var(--ink); outline-offset:3px; }
+  .brand { font-weight:700; letter-spacing:.14em; font-size:.78rem; }
+  h1 { font-size:clamp(2.1rem,8vw,2.95rem); line-height:1.14; letter-spacing:-.045em; margin:.15rem 0 1rem; overflow-wrap:anywhere; }
+  h2 { font-size:1.15rem; margin:0; }
+  p { margin:.35rem 0; }
+  .label { color:var(--secondary); font-size:.84rem; }
+  .section { margin-top:1.35rem; }
+  .card { padding:clamp(.9rem,4vw,1.35rem); background:var(--paper); border:1px solid var(--line); border-radius:1.45rem; }
+  .session-name { font:normal clamp(1.65rem,7vw,2.22rem)/1.16 ui-serif,Georgia,serif; margin:.45rem 0 .25rem; overflow-wrap:anywhere; }
+  .time { font-size:1.35rem; font-variant-numeric:tabular-nums; font-weight:550; margin:.15rem 0; }
+  .session-label { display:flex; align-items:center; justify-content:space-between; gap:.75rem; flex-wrap:wrap; }
+  .session-time { border-top:1px solid var(--line); padding-top:.7rem; margin-top:.9rem; }
+  .plain-section { margin-top:1.45rem; padding:.8rem 0 0; border-top:1px solid var(--line); }
+  .plan-number { font:normal clamp(2.4rem,10vw,3.6rem)/1.1 ui-serif,Georgia,serif; font-variant-numeric:tabular-nums; }
+  .primary { background:var(--accent); border-color:var(--accent); color:var(--on-accent); font-weight:650; }
+  [aria-selected="true"] { background:var(--tab); border-color:var(--tab); color:var(--on-tab); font-weight:650; }
+  .actions { display:flex; gap:.65rem; flex-wrap:wrap; margin-top:1rem; }
+  .metric { border-top:1px solid var(--line); padding:.75rem 0; }
+  .metric:first-of-type { margin-top:.75rem; }
+  .metric strong { font-variant-numeric:tabular-nums; }
+  .warning { text-decoration:underline; text-decoration-thickness:1px; text-underline-offset:4px; }
+  .meter { width:100%; height:.4rem; border-radius:1rem; background:var(--line); overflow:hidden; margin:.85rem 0; }
+  .meter span { display:block; height:100%; background:var(--accent); transition:width .28s cubic-bezier(.2,.75,.25,1); }
+  .schedule { list-style:none; margin:.7rem 0 0; padding:0; }
+  .schedule li { padding:.7rem 0; border-top:1px solid var(--line); }
+  [role="tabpanel"].entering { animation:arrive .22s cubic-bezier(.18,.78,.25,1) both; }
+  @keyframes arrive { from { opacity:0; transform:translateY(5px); } to { opacity:1; transform:translateY(0); } }
+  .tab-space { flex:1; min-height:1rem; }
+  nav { position:sticky; bottom:0; display:flex; gap:.35rem; margin-inline:-.6rem; padding:.38rem .5rem max(.45rem,env(safe-area-inset-bottom)); background:var(--glass); border:1px solid var(--line); border-bottom:0; border-radius:1.3rem 1.3rem 0 0; }
+  nav button { flex:1; min-width:0; display:grid; place-items:center; gap:.05rem; padding:.3rem; border-color:transparent; background:transparent; font-size:.78rem; }
+  nav [aria-selected="true"] { background:var(--paper); color:var(--ink); border-color:var(--line); }
+  .tab-icon { height:1.25rem; font-size:1.1rem; line-height:1; }
+  .tools { display:flex; gap:.4rem; align-items:center; }
+  .tools button { border:0; border-radius:50%; width:44px; padding:0; font-size:1.22rem; }
+  .text-button { background:transparent; border:0; padding-inline:0; font-weight:650; color:var(--accent); }
+  dialog { color:var(--ink); width:min(100% - 2rem,27rem); padding:1.25rem; background:var(--paper); border:1px solid var(--line); border-radius:1.5rem; }
+  dialog::backdrop { background:#0008; }
+  input,select { width:100%; margin:.25rem 0 .6rem; padding:.55rem; min-height:44px; border:1px solid var(--line); background:var(--base); border-radius:.7rem; color:inherit; }
+  input[type="range"] { accent-color:var(--accent); }
+  [hidden] { display:none !important; }
+  #feedback:empty { margin:0; }
+  @media (prefers-reduced-motion:reduce) { *,*::before,*::after { animation:none !important; transition:none !important; transform:none !important; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div><div class="brand">TEMRYVA</div><div class="label">Interactive concept</div></div>
+    <div class="tools">
+      <button id="today-add" type="button" aria-label="Add task" title="Add task">+</button>
+      <button id="theme" type="button" aria-label="Switch to light mode" title="Switch appearance">◐</button>
+    </div>
+  </header>
+
+  <section id="today" role="tabpanel" aria-labelledby="tab-today" class="section">
+    <p class="label">Monday, 14 December</p>
+    <h1>Today</h1>
+    <article class="card" aria-labelledby="next-title">
+      <p class="label">Up next</p>
+      <h2 id="next-title" class="session-name">Research synthesis</h2>
+      <p class="label">Research Methods</p>
+      <div class="session-label session-time"><p class="time">16:30–17:15</p><span class="label">45 min</span></div>
+    </article>
+    <section class="plain-section" aria-labelledby="later-title">
+      <h2 id="later-title">Later</h2>
+      <ul class="schedule">
+        <li class="line"><div><strong>Studio critique notes</strong><div class="label">Visual Systems</div></div><span>18:00</span></li>
+      </ul>
+    </section>
+    <section class="plain-section" aria-labelledby="capacity-title">
+      <div class="line"><h2 id="capacity-title">14-day outlook</h2><strong id="today-status" class="warning">60 min short</strong></div>
+      <div class="meter" aria-hidden="true"><span id="today-meter" style="width:75%"></span></div>
+      <p class="label" id="today-summary">180 of 240 min covered</p>
+      <button class="text-button" type="button" id="open-plan">Open plan</button>
+    </section>
+  </section>
+
+  <section id="plan" role="tabpanel" aria-labelledby="tab-plan" class="section" hidden>
+    <p class="label">14–27 December</p>
+    <h1>Study plan</h1>
+    <section class="card" aria-labelledby="plan-title">
+      <div class="line session-label"><h2 id="plan-title">Approved plan</h2><strong id="plan-status" class="warning">60 min short</strong></div>
+      <p class="plan-number" id="scheduled-amount">180 min</p>
+      <p class="label" id="plan-summary">180 of 240 min covered</p>
+      <div class="actions"><button class="primary" id="create-draft" type="button">Try what-if</button></div>
+    </section>
+    <section class="section card" id="draft" aria-labelledby="draft-title" hidden>
+      <h2 id="draft-title" tabindex="-1">What-if draft</h2>
+      <p class="label">Explore additional study time before applying it.</p>
+      <p><label for="extra">Extra availability</label> · <output id="extra-value" for="extra">60 min</output></p>
+      <input id="extra" type="range" min="0" max="90" value="60" step="30" aria-valuetext="60 minutes">
+      <div class="metric line"><span>Unscheduled workload</span><strong id="comparison">60 min baseline · 0 min proposed</strong></div>
+      <div class="actions"><button class="primary" type="button" id="apply">Apply draft</button><button type="button" id="discard">Discard draft</button></div>
+    </section>
+    <section class="plain-section" aria-labelledby="timeline-title">
+      <h2 id="timeline-title">Monday, 14 December</h2>
+      <ul class="schedule">
+        <li class="line"><div><strong>Research synthesis</strong><div class="label">Research Methods</div></div><span>16:30 · 45 min</span></li>
+        <li class="line"><div><strong>Studio critique notes</strong><div class="label">Visual Systems</div></div><span>18:00 · 30 min</span></li>
+      </ul>
+    </section>
+  </section>
+
+  <section id="workload" role="tabpanel" aria-labelledby="tab-workload" class="section" hidden>
+    <p class="label" id="pending-count">2 pending</p>
+    <h1>Workload</h1>
+    <section class="card" aria-labelledby="task-title">
+      <h2 id="task-title">Due next</h2>
+      <ul id="task-list" class="schedule">
+        <li class="line"><strong>Research synthesis</strong><span class="label">15 Dec · 60 min</span></li>
+        <li class="line"><strong>Studio critique notes</strong><span class="label">17 Dec · 120 min</span></li>
+      </ul>
+    </section>
+    <section class="plain-section" aria-labelledby="manage-title">
+      <h2 id="manage-title">Study time</h2>
+      <ul class="schedule">
+        <li class="line"><span>Weekly availability</span><span class="label">3 windows</span></li>
+        <li class="line"><span>Fixed commitments</span><span class="label">2 blocks</span></li>
+      </ul>
+    </section>
+  </section>
+
+  <dialog id="task-sheet" aria-labelledby="sheet-title">
+    <div class="line"><h2 id="sheet-title">New task</h2><button type="button" id="cancel-task">Cancel</button></div>
+    <form id="quick-add" class="section">
+        <label for="task-name">Task name</label>
+        <input id="task-name" maxlength="80" required>
+        <label for="task-course" class="label">Course</label>
+        <select id="task-course"><option>Research Methods</option><option>Visual Systems</option></select>
+        <label for="task-due" class="label">Due date</label>
+        <input id="task-due" type="date" value="2026-12-16" required>
+        <label for="task-minutes" class="label">Estimated minutes</label>
+        <input id="task-minutes" type="number" min="15" max="600" step="15" value="60" required>
+        <div class="actions"><button class="primary" type="submit">Save task</button></div>
+    </form>
+  </dialog>
+
+  <p id="feedback" role="status"></p>
+  <div class="tab-space"></div>
+  <nav role="tablist" aria-label="Planner sections">
+    <button type="button" role="tab" id="tab-today" aria-controls="today" aria-selected="true"><span class="tab-icon" aria-hidden="true">☼</span>Today</button>
+    <button type="button" role="tab" id="tab-plan" aria-controls="plan" aria-selected="false" tabindex="-1"><span class="tab-icon" aria-hidden="true">▦</span>Plan</button>
+    <button type="button" role="tab" id="tab-workload" aria-controls="workload" aria-selected="false" tabindex="-1"><span class="tab-icon" aria-hidden="true">▤</span>Workload</button>
+  </nav>
+</main>
+<script>
+  const byId = id => document.getElementById(id);
+  const tabs = [...document.querySelectorAll('[role="tab"]')];
+  let coveredMinutes = 180;
+  const requiredMinutes = 240;
+  let pendingCount = 2;
+
+  function selectTab(selected, moveFocus = false) {
+    for (const tab of tabs) {
+      const isSelected = tab === selected;
+      const panel = byId(tab.getAttribute('aria-controls'));
+      tab.setAttribute('aria-selected', String(isSelected));
+      tab.tabIndex = isSelected ? 0 : -1;
+      panel.hidden = !isSelected;
+      panel.classList.toggle('entering', isSelected);
+    }
+    if (moveFocus) selected.focus();
+  }
+
+  tabs.forEach((tab, index) => {
+    tab.addEventListener('click', () => selectTab(tab));
+    tab.addEventListener('keydown', event => {
+      const nextIndex = { ArrowLeft: index - 1, ArrowRight: index + 1, Home: 0, End: tabs.length - 1 }[event.key];
+      if (nextIndex === undefined) return;
+      event.preventDefault();
+      selectTab(tabs[(nextIndex + tabs.length) % tabs.length], true);
+    });
+  });
+
+  byId('theme').addEventListener('click', () => {
+    const light = document.documentElement.dataset.theme !== 'light';
+    document.documentElement.dataset.theme = light ? 'light' : 'dark';
+    byId('theme').setAttribute('aria-label', light ? 'Switch to dark mode' : 'Switch to light mode');
+  });
+  byId('open-plan').addEventListener('click', () => selectTab(byId('tab-plan'), true));
+  byId('today-add').addEventListener('click', () => {
+    byId('task-sheet').showModal();
+    byId('task-name').focus();
+  });
+  byId('cancel-task').addEventListener('click', () => byId('task-sheet').close());
+
+  function updateComparison() {
+    const extra = Number(byId('extra').value);
+    const gap = requiredMinutes - coveredMinutes;
+    byId('extra-value').value = `${extra} min`;
+    byId('extra').setAttribute('aria-valuetext', `${extra} minutes`);
+    byId('comparison').textContent = `${gap} min baseline · ${Math.max(0, gap - extra)} min proposed`;
+  }
+
+  byId('create-draft').addEventListener('click', () => {
+    byId('extra').value = '60';
+    byId('feedback').textContent = '';
+    updateComparison();
+    byId('draft').hidden = false;
+    byId('create-draft').hidden = true;
+    byId('draft-title').focus();
+  });
+  byId('extra').addEventListener('input', updateComparison);
+
+  function closeDraft(message) {
+    byId('draft').hidden = true;
+    byId('create-draft').hidden = false;
+    byId('create-draft').focus();
+    byId('feedback').textContent = message;
+  }
+
+  byId('discard').addEventListener('click', () => closeDraft('Draft discarded.'));
+  byId('apply').addEventListener('click', () => {
+    coveredMinutes = Math.min(requiredMinutes, coveredMinutes + Number(byId('extra').value));
+    const gap = requiredMinutes - coveredMinutes;
+    for (const page of ['today', 'plan']) {
+      const status = byId(`${page}-status`);
+      status.textContent = gap ? `${gap} min short` : 'Workload covered';
+      status.classList.toggle('warning', gap > 0);
+      byId(`${page}-summary`).textContent = `${coveredMinutes} of ${requiredMinutes} min covered`;
+    }
+    byId('today-meter').style.width = `${100 * coveredMinutes / requiredMinutes}%`;
+    byId('scheduled-amount').textContent = coveredMinutes + ' min';
+    closeDraft('Draft applied to the sample plan.');
+  });
+
+  byId('quick-add').addEventListener('submit', event => {
+    event.preventDefault();
+    const name = byId('task-name').value.trim();
+    if (!name) return;
+    const item = document.createElement('li');
+    item.textContent = [name, byId('task-course').value, byId('task-minutes').value + ' min'].join(' · ');
+    byId('task-list').append(item);
+    byId('task-name').value = '';
+    pendingCount += 1;
+    byId('pending-count').textContent = pendingCount + ' pending';
+    byId('task-sheet').close();
+    byId('feedback').textContent = 'Task added to the sample workload.';
+  });
+  const query = new URLSearchParams(location.search);
+  const palette = query.get('palette');
+  if (['slate', 'rose', 'red', 'graphite'].includes(palette)) document.documentElement.dataset.palette = palette;
+  const openingTab = { today: 'tab-today', plan: 'tab-plan', workload: 'tab-workload' }[query.get('screen')];
+  if (openingTab) {
+    const selected = byId(openingTab);
+    selectTab(selected);
+    byId(selected.getAttribute('aria-controls')).classList.remove('entering');
+  }
+  if (query.get('theme') === 'light') byId('theme').click();
+</script>
+</body>
+</html>

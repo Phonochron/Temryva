@@ -1,7 +1,7 @@
 import XCTest
 
 @MainActor
-final class PreviewUITests: XCTestCase {
+final class PlannerFlowUITests: XCTestCase {
   private let app = XCUIApplication()
   private var scheduledMetric: XCUIElement {
     app.descendants(matching: .any).matching(identifier: "report-scheduled-minutes").firstMatch
@@ -30,6 +30,7 @@ final class PreviewUITests: XCTestCase {
   func testLargestPlannerAccessibilityDiagnostics() throws {
     continueAfterFailure = false
     app.launch()
+    openPlan()
     let manage = app.buttons["Manage tasks and availability"]
     visible(manage)
     manage.tap()
@@ -48,7 +49,8 @@ final class PreviewUITests: XCTestCase {
       "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
     ]
     app.launch()
-    let heading = app.staticTexts["field-notes-accessibility-heading"]
+    openPlan()
+    let heading = app.staticTexts["study-plan-heading"]
     visible(heading)
     try diagnoseAccessibility("approved-top")
     centerForAudit(manage)
@@ -66,6 +68,7 @@ final class PreviewUITests: XCTestCase {
     app.terminate()
     app.launchArguments = []
     app.launch()
+    openPlan()
     visible(manage)
     manage.tap()
     for name in ["New assignment", "New course"] {
@@ -80,12 +83,32 @@ final class PreviewUITests: XCTestCase {
       "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
     ]
     app.launch()
+    openPlan()
     visible(heading)
     try diagnoseAccessibility("empty-stale-top")
     centerForAudit(manage)
     try diagnoseAccessibility("empty-stale-workload")
     centerForAudit(generate)
     try diagnoseAccessibility("empty-stale-generate")
+  }
+
+  private func openPlan() {
+    let tab = app.tabBars.buttons["Plan"]
+    visible(tab)
+    tab.tap()
+    visible(app.staticTexts["study-plan-heading"])
+  }
+
+  private func openScenario() {
+    let link = app.buttons["What-if"].firstMatch
+    reveal(link, upward: false)
+    link.tap()
+  }
+
+  private func openSettings() {
+    let button = app.navigationBars["Plan"].buttons["Settings"]
+    visible(button)
+    button.tap()
   }
 
   private func diagnoseAccessibility(_ checkpoint: String) throws {
@@ -183,8 +206,19 @@ final class PreviewUITests: XCTestCase {
   func testPlannerScreens() throws {
     continueAfterFailure = false
     app.launch()
+    try capture("01-planner", showing: app.tabBars.buttons["Today"])
+    XCTAssertTrue(app.navigationBars["Today"].exists)
+    let workload = app.tabBars.buttons["Workload"]
+    visible(workload)
+    workload.tap()
+    let courses = app.buttons["workload-courses"]
+    visible(courses)
+    courses.tap()
+    visible(app.buttons["Add course"])
+    app.buttons["Cancel"].tap()
+    openPlan()
     let manage = app.buttons["Manage tasks and availability"]
-    try capture("01-planner", showing: manage)
+    visible(manage)
     manage.tap()
     try capture("02-edit-inputs", showing: app.buttons["Add course"])
     app.buttons["Add course"].tap()
@@ -209,12 +243,15 @@ final class PreviewUITests: XCTestCase {
     generate.tap()
     reveal(app.buttons["Discard preview"], upward: true)
     try captureReport("06-feasibility-report", status: "No tasks to schedule.", scheduledMinutes: 0)
-    app.tabBars.buttons["What-if"].tap()
+    openScenario()
     try capture("07-what-if", showing: app.buttons["Create scenario"])
-    app.tabBars.buttons["Settings"].tap()
+    let back = app.navigationBars["What-if"].buttons.firstMatch
+    visible(back)
+    back.tap()
+    openSettings()
     try capture("08-settings", showing: app.navigationBars["Settings"])
 
-    app.tabBars.buttons["Planner"].tap()
+    app.buttons["Done"].tap()
     reveal(manage, upward: false)
     manage.tap()
     visible(app.buttons["Add course"])
@@ -237,10 +274,11 @@ final class PreviewUITests: XCTestCase {
     app.buttons["Discard preview"].tap()
     app.terminate()
     app.launch()
+    openPlan()
     visible(manage)
     try captureReport("12-approved-schedule", status: "Over Capacity")
 
-    app.tabBars.buttons["What-if"].tap()
+    openScenario()
     let create = app.buttons["Create scenario"]
     visible(create)
     create.tap()
@@ -255,7 +293,7 @@ final class PreviewUITests: XCTestCase {
     app.buttons["Save"].tap()
     verifyScenarioDuration(baseline: "60 min", proposed: "120 min", change: "+60 min")
     attachScreen("Scenario required minutes increased")
-    reveal(app.staticTexts["Baseline: Over Capacity → Proposed: Over Capacity"], upward: true)
+    reveal(app.staticTexts["Baseline: Over Capacity · Proposed: Over Capacity"], upward: true)
     let discard = app.buttons["Discard scenario"]
     reveal(discard, upward: true)
     discard.tap()
@@ -274,13 +312,14 @@ final class PreviewUITests: XCTestCase {
     app.buttons["Save"].tap()
     verifyScenarioDuration(baseline: "60 min", proposed: "0 min", change: "-60 min")
     attachScreen("Scenario required minutes decreased")
-    reveal(app.staticTexts["Baseline: Over Capacity → Proposed: Fully Scheduled"], upward: true)
+    reveal(app.staticTexts["Baseline: Over Capacity · Proposed: Fully Scheduled"], upward: true)
     let apply = app.buttons["Apply scenario"]
     reveal(apply, upward: true)
     apply.tap()
     visible(create)
     app.terminate()
     app.launch()
+    openPlan()
     visible(manage)
     let emptyStatus = app.staticTexts["No tasks to schedule."].firstMatch
     for _ in 0..<3 where !emptyStatus.exists { app.swipeUp() }
@@ -294,6 +333,10 @@ final class PreviewUITests: XCTestCase {
     let cells = app.descendants(matching: .any)
     let baselineCell = cells.matching(identifier: "scenario-Required minutes-baseline").firstMatch
     reveal(baselineCell, upward: false)
+    let proposedCell = cells.matching(identifier: "scenario-Required minutes-proposed").firstMatch
+    let updatedValue = XCTNSPredicateExpectation(
+      predicate: NSPredicate(format: "value == %@", proposed), object: proposedCell)
+    XCTAssertEqual(XCTWaiter.wait(for: [updatedValue], timeout: 10), .completed)
     for (key, value) in [("baseline", baseline), ("proposed", proposed), ("change", change)] {
       let cell = cells.matching(identifier: "scenario-Required minutes-\(key)").firstMatch
       XCTAssertTrue(cell.exists)
@@ -307,7 +350,8 @@ final class PreviewUITests: XCTestCase {
       "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
     ]
     app.launch()
-    let heading = app.staticTexts["field-notes-accessibility-heading"].firstMatch
+    openPlan()
+    let heading = app.staticTexts["study-plan-heading"].firstMatch
     XCTAssertTrue(heading.waitForExistence(timeout: 12))
     XCTAssertTrue(app.frame.contains(heading.frame))
     try requestCapture("14-large-type-planner")
@@ -425,11 +469,12 @@ final class PreviewUITests: XCTestCase {
     option.tap()
     app.buttons["Save"].tap()
     let generate = app.buttons["Generate 14-day preview"]
-    app.tabBars.buttons["Settings"].tap()
+    openSettings()
     visible(app.navigationBars["Settings"])
     try requestCapture("motion-normal-start")
     app.terminate()
     app.launch()
+    openPlan()
     reveal(generate, upward: true)
     generate.tap()
     verifyReport("Fully Scheduled", scheduledMinutes: 30)
@@ -449,11 +494,12 @@ final class PreviewUITests: XCTestCase {
     visible(discardPreview)
     discardPreview.tap()
     enableSystemReduceMotion()
-    app.tabBars.buttons["Settings"].tap()
+    openSettings()
     visible(app.navigationBars["Settings"])
     try requestCapture("motion-reduced-start")
     app.terminate()
     app.launch()
+    openPlan()
     reveal(generate, upward: true)
     generate.tap()
     verifyReport("Fully Scheduled", scheduledMinutes: 30)
@@ -476,12 +522,41 @@ final class PreviewUITests: XCTestCase {
     visible(manage)
     app.terminate()
     app.launch()
+    openPlan()
     visible(manage)
     manage.tap()
     visible(app.buttons["Add course"])
     XCTAssertFalse(renamed.exists)
     XCTAssertFalse(revised.exists)
     XCTAssertFalse(app.buttons["Add task"].isEnabled)
+    app.buttons["Cancel"].tap()
+    verifyQuickTask()
+  }
+
+  private func verifyQuickTask() {
+    let workload = app.tabBars.buttons["Workload"]
+    visible(workload)
+    workload.tap()
+    let add = app.navigationBars["Workload"].buttons["Add task"]
+    visible(add)
+    add.tap()
+    let course = app.buttons["Add course"]
+    visible(course)
+    course.tap()
+    app.buttons["Save"].tap()
+
+    visible(add)
+    add.tap()
+    let name = app.textFields["Task name"]
+    visible(name)
+    XCTAssertFalse(app.buttons["Save"].isEnabled)
+    name.tap()
+    name.typeText("Quick revision")
+    app.buttons["Save"].tap()
+    let tasks = app.buttons["workload-tasks"]
+    visible(tasks)
+    tasks.tap()
+    visible(app.buttons["Quick revision"])
     app.buttons["Cancel"].tap()
   }
 }

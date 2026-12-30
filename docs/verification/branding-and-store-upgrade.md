@@ -22,7 +22,7 @@ Changing to `dev.phonochron.temryva` would create a separate installation and sa
 
 The user authorized an in-place rename and retention of the application bundle identifier. The account had administrator permission and the target name returned 404 before the rename. GitHub renamed repository ID 1463914124 to Phonochron/Temryva with main still at `033d23ca92aac13b775e4aa763ce250cef898a89`. The local origin uses the new URL. The Phase 3 and Phase 4 runs and their artifact metadata remained accessible, and the Phase 4 app artifact downloaded successfully from the renamed repository. The repository ID, main baseline, and remote were verified after the rename.
 
-The approved [calendar and progress concept](branding/calendar-progress-concept.png) is the provisional 0.2.0 icon. Xcode compiled the 1024 ? 1024 PNG. The downloaded bundle contained Assets.car, AppIcon60x60@2x.png at 120 ? 120, and CFBundleIconName AppIcon. The calendar silhouette remained recognizable in local 60, 40 and 20 px previews. The progress bars were less distinct at 20 px.
+The approved [calendar and progress concept](../archive/field-notes/icons/calendar-progress-concept.png) is the provisional 0.2.0 icon. Xcode compiled the 1024 ? 1024 PNG. The downloaded bundle contained Assets.car, AppIcon60x60@2x.png at 120 ? 120, and CFBundleIconName AppIcon. The calendar silhouette remained recognizable in local 60, 40 and 20 px previews. The progress bars were less distinct at 20 px.
 
 ## Verification and rollback
 
@@ -50,6 +50,6 @@ The first [run 48965465453](https://github.com/Phonochron/Temryva/actions/runs/4
 | [ios-test-results](https://github.com/Phonochron/Temryva/actions/runs/48966672121/artifacts/16614177486) | 697,059 |
 | [ios-preview-logs](https://github.com/Phonochron/Temryva/actions/runs/48966672121/artifacts/16613693755) | 511,234 |
 
-The test artifact preserves four XCTest result bundles and both JSON snapshots. The upgrade evidence covers a disposable iOS 18.6 simulator with fictional data. Physical-device upgrades and Appetize execution were not tested. The [Windows preview guide](ios-preview-guide.md) documents the manual Appetize check.
+The test artifact preserves four XCTest result bundles and both JSON snapshots. The upgrade evidence covers a disposable iOS 18.6 simulator with fictional data. Physical-device upgrades and Appetize execution were not tested. The [Windows preview guide](../guides/ios-simulator-preview.md) documents the manual Appetize check.
 
 If a published branding commit must be rolled back, revert it with a normal commit and rerun the workflow. Keep the installed app and its store intact. If the repository rename must be reversed, rename the same repository back if the old name is available, restore origin and consumer URLs, and verify the repository ID and Actions history. Do not force push, uninstall the app or reset a user store as a rollback step.

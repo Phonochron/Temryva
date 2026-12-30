@@ -8,7 +8,8 @@
 
 ## Unreleased
 
-- Implement the approved Field Notes SwiftUI layouts and Temryva Monogram. Extend native simulator evidence to 19 Light, Dark and large-type screenshots. Track the accessibility audit and corrective run in the [Phase 7 report](docs/phase-7-report.md).
+- Redesign the interface around Today, Plan, and Workload. The native build of this version is awaiting simulator verification. [Current interface design](docs/design/interface-design.md)
+- Preserve the previous Field Notes design and its 19 simulator captures in the [design and accessibility report](docs/verification/field-notes-design-and-accessibility.md).
 
 - Validate preview revision, time zone and planning day at approval. Show explicit empty workload copy.
 - Extend core, persistence and populated UI regression coverage. Phase 6.1 verified 27 tests and probes in native CI.
@@ -29,4 +30,4 @@
 ## 0.1.0
 
 - Offline study planning, deterministic scheduling and what-if analysis.
-- Verified ARM64 simulator build, persistence tests and nine native screenshots in [Phase 3](docs/phase-3-report.md).
+- Verified ARM64 simulator build, persistence tests and nine native screenshots in [Phase 3](docs/verification/simulator-smoke-test.md).

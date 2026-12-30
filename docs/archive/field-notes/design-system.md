@@ -1,6 +1,6 @@
 # Adaptive Clarity design system
 
-Field Notes and the Temryva Monogram were approved at the Phase 7D checkpoint. The SwiftUI implementation uses the appearance-aware `FieldNotes` asset namespace and shared paper, masthead, primary action and status components in `App/FieldNotes.swift`. Native Light and Dark identity and the compiled icon were verified in Phase 7.1. The largest-text Planner audit remains tracked separately. [Phase 7 report](../phase-7-report.md)
+Field Notes and the Temryva Monogram were approved at the Phase 7D checkpoint. The SwiftUI implementation uses the appearance-aware `FieldNotes` asset namespace and shared paper, masthead, primary action and status components in `App/FieldNotes.swift`. Native Light and Dark identity and the compiled icon were verified in Phase 7.1. The largest-text Planner audit remains tracked separately. [Phase 7 report](../../verification/field-notes-design-and-accessibility.md)
 
 Field Notes applies Adaptive Clarity with a warm ruled-paper canvas, evergreen ink, pale mint and a small amber marker. Fine horizontal rules suggest a notebook. Cropped contour lines are reserved for the planner masthead and scenario entry. They suggest how study time fits around constraints. Content surfaces are solid and quiet, so data carries more visual weight than decoration.
 

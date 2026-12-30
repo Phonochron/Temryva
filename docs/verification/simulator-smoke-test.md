@@ -15,7 +15,7 @@ All gates passed. The standard macos-15 ARM64 runner used Xcode 16.4 (16F6), App
 | G08–G09 | Genuine planner captures downloaded and visually matched to manifest.json |
 | G10 | Downloaded inner AdaptiveStudyPlanner.zip passed CRC checks. Root app contains executable and iphonesimulator Info.plist |
 | G11 | Downloaded toolchain, build, boot, launch, runtime and test logs plus both xcresult bundles |
-| G12 | This report and the [Windows guide](ios-preview-guide.md) record the verified run |
+| G12 | This report and the [Windows guide](../guides/ios-simulator-preview.md) record the verified run |
 
 ## Downloaded artifacts
 

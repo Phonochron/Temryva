@@ -1,10 +1,23 @@
-# Implementation and maintenance contract
+# Scheduling and storage
 
-## Ownership
+## How data moves
 
-`Models.swift` contains Codable value types. `Scheduler.swift` owns validation, availability expansion, blocked-time subtraction, deadline capacity checks and placement. `Scenario.swift` owns baseline isolation and revision-checked Apply. `PlannerStore.swift` loads/saves the whole state and exposes user actions; views keep transient form/preview state locally. Change these boundaries only when a concrete feature requires it.
+```mermaid
+flowchart LR
+  UI["SwiftUI<br/>Inputs and drafts"] --> Core["StudyPlannerCore<br/>Validate and schedule"]
+  Core --> UI
+  UI -->|"Save, Approve, or Apply"| Store["PlannerStore"]
+  Store --> Data["SwiftData<br/>Versioned snapshot"]
+```
 
-Keep scheduling logic out of SwiftUI and SwiftData. Pass an explicit start instant and time-zone identifier; never read the clock inside the scheduler. Add a focused regression test for every scheduling bug. Avoid extracting a class or protocol for each small operation.
+| Code | Responsibility |
+| --- | --- |
+| `Models.swift` | Codable input, schedule, and saved-state types |
+| `Scheduler.swift` | Validates input, calculates usable time, and places sessions |
+| `Scenario.swift` | Compares a draft with its baseline and rejects an outdated Apply |
+| `PlannerStore.swift` | Reads and writes the saved planner snapshot |
+
+Pass the planning instant and time zone explicitly so the same input produces the same result. Keep draft state in the views and scheduling rules in the core package.
 
 ## Scheduling rules
 
@@ -28,8 +41,4 @@ Draft edits and Discard never write to SwiftData. Apply rejects an outdated base
 
 ## Verification
 
-[Phase 4.1 run 48966672121](https://github.com/Phonochron/Temryva/actions/runs/48966672121) verified native ARM64 build and launch, 11 core tests, two SwiftData tests, one XCUITest and two in-place upgrade probes. The nine screenshots cover eight UI targets. The approved schedule and input matched across simulator versions 0.1.0 and 0.2.0. The [Phase 4 report](phase-4-report.md) preserves the workflow and artifact evidence.
-
-Eleven core tests passed historically on Windows. A later Windows toolchain attempt could not execute tests. See README.md and the Phase 0?1 report for the distinction.
-
-Core deterministic fixtures are finite. Phase 6.1 verified populated planner and scenario flows, read-only save failure, selected-zone boundaries and the unchanged simulator upgrade path. See the [functional audit](phase-6-report.md). Broader accessibility, Dynamic Type and offline-device checks remain separate. The proposed 100-task target remains unmeasured. Latest Appetize execution and physical-device upgrade remain unverified. Usability and competitor research were not performed. See spec.md, plan.md and tasks.md for acceptance, benchmark conditions and follow-up work.
+The [verification index](../verification/README.md) links to scheduling, storage upgrade, and simulator reports by topic. The [technical plan](../../plan.md) defines the 100-task performance benchmark, which still needs measurement on a physical iPhone.

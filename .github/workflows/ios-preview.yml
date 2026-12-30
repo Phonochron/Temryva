@@ -96,7 +96,7 @@ jobs:
       - name: Discover and boot iPhone
         timeout-minutes: 6
         run: |
-          python3 scripts/ios/preview.py select 2>&1 | tee build-logs/discovery.log
+          python3 scripts/ios/simulator-preview.py select 2>&1 | tee build-logs/discovery.log
           udid=$(plutil -extract uuid raw build-logs/device.json)
           xcrun simctl bootstatus "$udid" -b 2>&1 | tee build-logs/boot.log
           xcrun simctl ui "$udid" appearance light
@@ -122,7 +122,7 @@ jobs:
       - name: Run hosted persistence tests
         timeout-minutes: 7
         run: |
-          bash scripts/ios/test.sh TemryvaTests
+          bash scripts/ios/run-xcode-tests.sh TemryvaTests
           for method in testDiskReloadAndDiscardDoNotLoseData testApplyPersistsInputAndScheduleTogether; do
             grep -E "Test Case .*PersistenceTests.*$method.* passed" results/TemryvaTests.log
           done
@@ -131,14 +131,14 @@ jobs:
         if: ${{ !cancelled() && steps.launch.outcome == 'success' }}
         timeout-minutes: 16
         run: |
-          python3 scripts/ios/preview.py capture > build-logs/capture.log 2>&1 &
+          python3 scripts/ios/simulator-preview.py capture > build-logs/capture.log 2>&1 &
           watcher=$!
           trap 'kill "$watcher" 2>/dev/null || true' EXIT
-          bash scripts/ios/test.sh TemryvaUITests TemryvaUITests/PreviewUITests/testPlannerScreens
+          bash scripts/ios/run-xcode-tests.sh TemryvaUITests TemryvaUITests/PlannerFlowUITests/testPlannerScreens
 
       - name: Validate PNGs and record coverage
         if: always() && steps.launch.outcome == 'success'
-        run: python3 scripts/ios/preview.py manifest
+        run: python3 scripts/ios/simulator-preview.py manifest
 
       - name: Collect diagnostics and shut down
         if: always() && env.UDID != ''
@@ -152,7 +152,7 @@ jobs:
       - name: Verify the 0.1.0 to 0.2.0 store upgrade
         if: ${{ !cancelled() && steps.launch.outcome == 'success' }}
         timeout-minutes: 20
-        run: bash scripts/ios/upgrade.sh 2>&1 | tee build-logs/upgrade.log
+        run: bash scripts/ios/verify-store-upgrade.sh 2>&1 | tee build-logs/upgrade.log
 
       - name: Upload screenshots
         if: always() && steps.launch.outcome == 'success'

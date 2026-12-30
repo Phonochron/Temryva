@@ -2,134 +2,88 @@ import StudyPlannerCore
 import SwiftUI
 
 struct PlannerView: View {
-  @Bindable var store: PlannerStore
-  @Environment(\.accessibilityReduceMotion) private var reduceMotion
-  @Environment(\.dynamicTypeSize) private var typeSize
-  @State private var editing = false
-  @State private var preview: SchedulerReport?
-  @State private var previewInput: PlannerInput?
-  @State private var previewRevision: Int?
+  private enum Destination: Hashable { case today, plan, workload }
+
+  private struct PreviewRequest: Sendable {
+    let id = UUID()
+    let input: PlannerInput
+    let context: PlanningContext
+    let revision: Int
+  }
+
+  private struct Preview {
+    let request: PreviewRequest
+    let report: SchedulerReport
+  }
+
+  let store: PlannerStore
+  @State private var destination = Destination.today
+  @State private var editor: WorkloadSection?
+  @State private var showsSettings = false
+  @State private var showsQuickTask = false
+  @State private var request: PreviewRequest?
+  @State private var preview: Preview?
   @State private var error: String?
 
+  private var timeZone: TimeZone { TimeZone(identifier: store.state.timeZoneID) ?? .current }
+
   var body: some View {
-    TabView {
+    TabView(selection: $destination) {
       NavigationStack {
-        List {
-          FieldNotesMasthead(
-            eyebrow: "14-DAY PLANNER", title: "Field Notes", detail: plannerSummary)
-            .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
-            .listRowBackground(Color.clear)
-            .listRowSeparator(.hidden)
-          Section("Your workload") {
-            LabeledContent("Courses", value: "\(store.state.input.courses.count)")
-            LabeledContent(
-              "Pending tasks", value: "\(store.state.input.tasks.filter { !$0.isComplete }.count)")
-            if store.state.input.courses.isEmpty && preview == nil {
-              manageButton.buttonStyle(FieldNotesPrimaryAction())
-            } else {
-              manageButton
+        today
+          .navigationTitle("Today")
+          .navigationBarTitleDisplayMode(.large)
+          .toolbar {
+            settingsButton
+            ToolbarItem(placement: .topBarTrailing) {
+              Button("Add task", systemImage: "plus") { openQuickTask() }
             }
           }
-          .monospacedDigit()
-          .listRowBackground(FieldNotes.surface)
-          Section("Generate a plan") {
-            if preview == nil && !store.state.input.courses.isEmpty {
-              generateButton.buttonStyle(FieldNotesPrimaryAction())
-            } else {
-              generateButton
-            }
-            Text(
-              "Your approved schedule changes only when you approve a preview."
-            )
-            .font(.caption)
-            .fixedSize(horizontal: false, vertical: true)
-          }
-          .listRowBackground(FieldNotes.surface)
-          if let preview, let previewInput, let previewRevision {
-            Section("Preview actions") {
-              Button("Approve this plan") {
-                do {
-                  try store.approve(preview, input: previewInput, revision: previewRevision)
-                  self.preview = nil
-                } catch { self.error = error.localizedDescription }
-              }
-              .buttonStyle(FieldNotesPrimaryAction())
-              .disabled(preview.status == .invalidInput)
-              Button("Discard preview", role: .cancel) {
-                withAnimation(reduceMotion ? nil : FieldNotes.transition) { self.preview = nil }
-              }
-            }
-            .listRowBackground(FieldNotes.surface)
-            ReportView(report: preview, input: previewInput, stateLabel: "Preview · Unsaved")
-              .transition(.opacity)
-          } else if let plan = store.state.approvedPlan {
-            if plan.isStale(input: store.state.input, timeZoneID: store.state.timeZoneID)
-              || !plan.report.context.isOnPlanningDay(.now)
-            {
-              Section {
-                FieldNotesStatus(
-                  title: "This schedule is outdated. Generate a new preview.",
-                  symbol: "clock.badge.exclamationmark", color: FieldNotes.warning)
-              }
-              .listRowBackground(FieldNotes.surface)
-            }
-            ReportView(report: plan.report, input: plan.input, stateLabel: "Approved plan")
-          } else {
-            Section {
-              Text("Add courses, tasks and weekly study windows, then generate your first plan.")
-                .foregroundStyle(FieldNotes.secondary)
-            }
-            .listRowBackground(FieldNotes.surface)
-          }
-        }
-        .fieldNotesList()
-        .navigationTitle("Temryva")
-        .navigationBarTitleDisplayMode(.inline)
-      }.tabItem { Label("Planner", systemImage: "calendar") }
-      ScenarioView(store: store).tabItem { Label("What-if", systemImage: "arrow.triangle.branch") }
+      }
+      .tabItem { Label("Today", systemImage: "sun.max") }
+      .tag(Destination.today)
       NavigationStack {
-        Form {
-          Section("Planning time zone") {
-            Picker(
-              "Time zone",
-              selection: Binding(
-                get: { store.state.timeZoneID },
-                set: { zone in
-                  do { try store.setTimeZone(zone) } catch {
-                    self.error = error.localizedDescription
-                  }
-                })
-            ) {
-              ForEach(TimeZone.knownTimeZoneIdentifiers, id: \.self) { Text($0).tag($0) }
+        plan
+          .navigationTitle("Plan")
+          .navigationBarTitleDisplayMode(.inline)
+          .toolbar { settingsButton }
+      }
+      .tabItem { Label("Plan", systemImage: "calendar") }
+      .tag(Destination.plan)
+      NavigationStack {
+        workload
+          .navigationTitle("Workload")
+          .navigationBarTitleDisplayMode(.large)
+          .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+              Button("Add task", systemImage: "plus") { openQuickTask() }
             }
           }
-          .listRowBackground(FieldNotes.surface)
-          Section("Scheduling rules") {
-            Text(
-              "14-day horizon · earliest deadline first · priority breaks deadline ties · sessions of 30–60 minutes."
-            )
-            Text(
-              "Work shorter than 30 minutes remains unscheduled. This heuristic does not guarantee an optimal plan."
-            )
-          }
-          .listRowBackground(FieldNotes.surface)
-          Section("Privacy") {
-            Text("Saved locally on this device. No account or cloud service is required.")
-          }
-          .listRowBackground(FieldNotes.surface)
-        }
-        .fieldNotesList()
-        .navigationTitle("Settings")
-      }.tabItem { Label("Settings", systemImage: "gearshape") }
+      }
+      .tabItem { Label("Workload", systemImage: "tray") }
+      .tag(Destination.workload)
     }
-    .tint(FieldNotes.primary)
-    .environment(\.timeZone, TimeZone(identifier: store.state.timeZoneID) ?? .current)
+    .tint(PlannerAppearance.ink)
+    .environment(\.timeZone, timeZone)
     .onChange(of: store.state.revision) {
+      request = nil
       preview = nil
     }
-    .sheet(isPresented: $editing) {
-      InputEditor(input: store.state.input) { try store.save(input: $0) }
+    .task(id: request?.id) {
+      guard let work = request else { return }
+      let calculation = Task.detached(priority: .userInitiated) {
+        Scheduler.generate(work.input, context: work.context)
+      }
+      let report = await calculation.value
+      guard !Task.isCancelled, request?.id == work.id, store.state.revision == work.revision else { return }
+      preview = Preview(request: work, report: report)
+      request = nil
     }
+    .sheet(item: $editor) { section in
+      InputEditor(input: store.state.input, section: section) { try store.save(input: $0) }
+    }
+    .sheet(isPresented: $showsSettings) { PlannerSettings(store: store) }
+    .sheet(isPresented: $showsQuickTask) { QuickTaskEditor(store: store) }
     .alert(
       "Unable to update planner",
       isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })
@@ -140,53 +94,273 @@ struct PlannerView: View {
     }
   }
 
-  private var manageButton: some View {
-    Button {
-      editing = true
-    } label: {
-      if typeSize.isAccessibilitySize {
-        Text("Manage tasks and availability")
-          .fixedSize(horizontal: false, vertical: true)
-          .multilineTextAlignment(.leading)
-      } else {
-        Label("Manage tasks and availability", systemImage: "square.and.pencil")
-      }
+  private var settingsButton: some ToolbarContent {
+    ToolbarItem(placement: .topBarTrailing) {
+      Button("Settings", systemImage: "gearshape") { showsSettings = true }
     }
   }
 
-  private var generateButton: some View {
-    Button {
-      let input = store.state.input
-      let report = Scheduler.generate(input, context: store.planningContext())
-      previewInput = input
-      previewRevision = store.state.revision
-      withAnimation(reduceMotion ? nil : FieldNotes.transition) { preview = report }
-    } label: {
-      if typeSize.isAccessibilitySize {
-        Text("Generate 14-day preview")
-          .fixedSize(horizontal: false, vertical: true)
-          .multilineTextAlignment(.leading)
-      } else {
-        Label("Generate 14-day preview", systemImage: "calendar.badge.plus")
-          .fixedSize(horizontal: false, vertical: true)
+  private var today: some View {
+    TimelineView(.everyMinute) { timeline in
+      List {
+        let approved = store.state.approvedPlan
+        let current = approved.flatMap { isCurrent($0, now: timeline.date) ? $0 : nil }
+        Text(timeline.date, format: dateFormat)
+          .font(.subheadline)
+          .foregroundStyle(.secondary)
+          .modifier(PlannerTitleRow())
+        let upcoming = current?.report.sessions.filter { $0.end > timeline.date } ?? []
+        if let current, let session = upcoming.first,
+          let task = current.input.tasks.first(where: { $0.id == session.taskID }) {
+          Section {
+            VStack(alignment: .leading, spacing: 8) {
+              Text(session.start <= timeline.date ? "In progress" : "Up next")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.secondary)
+              Text(task.title)
+                .font(.system(.title, design: .serif))
+                .accessibilityAddTraits(.isHeader)
+              if let course = current.input.courses.first(where: { $0.id == task.courseID }) {
+                Text(course.name).foregroundStyle(.secondary)
+              }
+              Divider()
+                .accessibilityHidden(true)
+              Text("\(session.start.formatted(timeFormat)) – \(session.end.formatted(timeFormat))")
+                .font(.title3.monospacedDigit())
+              Text("\(session.start.formatted(dateFormat)) · \(session.minutes) min")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.vertical, 12)
+          }
+          .listRowBackground(PlannerAppearance.sessionSurface)
+          if upcoming.count > 1 {
+            Section("Later") {
+              ForEach(upcoming.dropFirst().prefix(2)) { item in
+                VStack(alignment: .leading, spacing: 3) {
+                  Text(current.input.tasks.first { $0.id == item.taskID }?.title ?? "Study session")
+                    .font(.headline)
+                  Text("\(item.start.formatted(dateFormat)) · \(item.start.formatted(timeFormat))")
+                    .font(.subheadline.monospacedDigit())
+                    .foregroundStyle(.secondary)
+                }
+                .accessibilityElement(children: .combine)
+              }
+            }
+          }
+        } else {
+          Section {
+            Text(todayMessage(hasPlan: approved != nil, current: current != nil))
+              .foregroundStyle(.secondary)
+            if store.state.input.courses.isEmpty {
+              Button("Add your first course", systemImage: "plus") { editor = .courses }
+            } else {
+              Button("Open plan") { destination = .plan }
+            }
+          }
+        }
+        if let report = current?.report, report.requiredMinutes > 0 {
+          Section("Plan coverage") {
+            LabeledContent("Scheduled", value: "\(report.scheduledMinutes) of \(report.requiredMinutes) min")
+            ProgressView(value: Double(report.scheduledMinutes), total: Double(report.requiredMinutes))
+              .tint(PlannerAppearance.accent)
+              .accessibilityLabel("Scheduled workload")
+            LabeledContent("Unscheduled", value: "\(report.unscheduledMinutes) min")
+            Button("Open plan") { destination = .plan }
+              .tint(PlannerAppearance.accent)
+          }
+        }
       }
+      .modifier(PlannerSurface())
     }
   }
 
-  private var plannerSummary: String {
-    if preview != nil { return "Preview ready to review." }
-    if let approved = store.state.approvedPlan {
-      if approved.isStale(input: store.state.input, timeZoneID: store.state.timeZoneID)
-        || !approved.report.context.isOnPlanningDay(.now) {
-        return "Refresh the approved plan."
+  private var plan: some View {
+    List {
+      PlannerTitle(title: "Next 14 days", identifier: "study-plan-heading")
+        .modifier(PlannerTitleRow())
+      Section {
+        Button {
+          request = PreviewRequest(
+            input: store.state.input, context: store.planningContext(), revision: store.state.revision)
+        } label: {
+          Text("Generate 14-day preview")
+            .modifier(PlannerActionLabel())
+        }
+        .buttonStyle(.borderedProminent)
+        .tint(PlannerAppearance.accent)
+        .disabled(request != nil)
+        if request != nil { ProgressView("Generating preview") }
+        NavigationLink {
+          ScenarioView(store: store)
+        } label: {
+          Label("What-if", systemImage: "slider.horizontal.3")
+        }
+        Button("Manage tasks and availability", systemImage: "square.and.pencil") { editor = .all }
       }
-      if let next = approved.report.sessions.first(where: { $0.end > .now }),
-         let task = approved.input.tasks.first(where: { $0.id == next.taskID }) {
-        return "Next session: \(task.title)"
+      if let preview {
+        Section("Preview actions") {
+          Button("Approve this plan") {
+            do {
+              try store.approve(preview.report, input: preview.request.input, revision: preview.request.revision)
+              self.preview = nil
+            } catch { self.error = error.localizedDescription }
+          }
+          .disabled(preview.report.status == .invalidInput || request != nil)
+          Button("Discard preview", role: .cancel) {
+            request = nil
+            self.preview = nil
+          }
+        }
+        ReportView(report: preview.report, input: preview.request.input, stateLabel: "Preview · Unsaved")
+      } else if let approved = store.state.approvedPlan {
+        if !isCurrent(approved, now: .now) {
+          Section {
+            PlannerStatus(
+              title: "This schedule is outdated. Generate a new preview.",
+              symbol: "clock.badge.exclamationmark")
+          }
+        }
+        ReportView(report: approved.report, input: approved.input, stateLabel: "Approved plan")
+      } else {
+        Section {
+          Text("Generate a preview to see what fits. Approval saves the schedule.")
+            .foregroundStyle(.secondary)
+        }
       }
-      return "Your approved plan is saved."
     }
-    return store.state.input.courses.isEmpty
-      ? "Add a course to start planning." : "No approved plan yet."
+    .modifier(PlannerSurface())
+  }
+
+  private var workload: some View {
+    List {
+      let pending = store.state.input.tasks.filter { !$0.isComplete }.sorted { $0.deadline < $1.deadline }
+      Text("\(pending.count) pending")
+        .font(.subheadline)
+        .foregroundStyle(.secondary)
+        .modifier(PlannerTitleRow())
+      if !pending.isEmpty {
+        Section("Due next") {
+          ForEach(pending.prefix(3)) { task in
+            VStack(alignment: .leading, spacing: 3) {
+              Text(task.title).font(.headline)
+              Text("\(task.deadline.formatted(dateFormat)) · \(task.remainingMinutes) min left")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+            }
+            .accessibilityElement(children: .combine)
+          }
+        }
+      }
+      Section("Academic work") {
+        workloadRow("Tasks", symbol: "checklist", section: .tasks,
+                    detail: "\(pending.count) pending")
+        workloadRow("Courses", symbol: "books.vertical", section: .courses,
+                    detail: "\(store.state.input.courses.count) courses")
+      }
+      Section("Study time") {
+        workloadRow("Weekly availability", symbol: "clock", section: .availability,
+                    detail: "\(store.state.input.availability.count) study windows")
+        workloadRow("Fixed commitments", symbol: "calendar.badge.clock", section: .commitments,
+                    detail: "\(store.state.input.commitments.count) commitments")
+      }
+    }
+    .modifier(PlannerSurface())
+  }
+
+  private func workloadRow(
+    _ title: String, symbol: String, section: WorkloadSection, detail: String
+  ) -> some View {
+    Button {
+      editor = section
+    } label: {
+      Label {
+        VStack(alignment: .leading, spacing: 4) {
+          Text(title).foregroundStyle(.primary)
+          Text(detail).font(.subheadline).foregroundStyle(.secondary)
+        }
+      } icon: {
+        Image(systemName: symbol)
+      }
+    }
+    .accessibilityIdentifier("workload-\(section)")
+  }
+
+  private func isCurrent(_ plan: ApprovedPlan, now: Date) -> Bool {
+    !plan.isStale(input: store.state.input, timeZoneID: store.state.timeZoneID)
+      && plan.report.context.isOnPlanningDay(now)
+  }
+
+  private var dateFormat: Date.FormatStyle {
+    var style = Date.FormatStyle.dateTime.weekday(.wide).day().month(.wide)
+    style.timeZone = timeZone
+    return style
+  }
+
+  private var timeFormat: Date.FormatStyle {
+    var style = Date.FormatStyle.dateTime.hour().minute()
+    style.timeZone = timeZone
+    return style
+  }
+
+  private func openQuickTask() {
+    if store.state.input.courses.isEmpty {
+      editor = .courses
+    } else {
+      showsQuickTask = true
+    }
+  }
+
+  private func todayMessage(hasPlan: Bool, current: Bool) -> String {
+    if current { return "No upcoming study sessions." }
+    if hasPlan { return "Your approved plan needs a refresh." }
+    return "Add your workload, then approve a plan to see your next session here."
+  }
+}
+
+private struct PlannerSettings: View {
+  @Environment(.dismiss) private var dismiss
+  let store: PlannerStore
+  @State private var error: String?
+
+  var body: some View {
+    NavigationStack {
+      Form {
+        Section("Planning time zone") {
+          Picker(
+            "Time zone",
+            selection: Binding(
+              get: { store.state.timeZoneID },
+              set: { zone in
+                do { try store.setTimeZone(zone) }
+                catch { self.error = error.localizedDescription }
+              })
+          ) {
+            ForEach(TimeZone.knownTimeZoneIdentifiers, id: .self) { Text($0).tag($0) }
+          }
+        }
+        Section("Scheduling rules") {
+          Text("Plans span 14 local days, with the earliest deadlines first. Priority breaks deadline ties.")
+          Text("Sessions last 30–60 minutes. Shorter work stays unscheduled.")
+        }
+        Section("Privacy") {
+          Text("Saved locally on this device. No account or cloud service is required.")
+        }
+      }
+      .navigationTitle("Settings")
+      .toolbar {
+        ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+      }
+      .alert(
+        "Unable to set time zone",
+        isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })
+      ) {
+        Button("OK") { error = nil }
+      } message: {
+        Text(error ?? "")
+      }
+    }
   }
 }
