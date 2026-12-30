@@ -329,15 +329,7 @@ private struct PlannerSettings: View {
     NavigationStack {
       Form {
         Section("Planning time zone") {
-          Picker(
-            "Time zone",
-            selection: Binding(
-              get: { store.state.timeZoneID },
-              set: { zone in
-                do { try store.setTimeZone(zone) }
-                catch { self.error = error.localizedDescription }
-              })
-          ) {
+          Picker("Time zone", selection: selectedTimeZone) {
             ForEach(TimeZone.knownTimeZoneIdentifiers, id: .self) { Text($0).tag($0) }
           }
         }
@@ -362,5 +354,14 @@ private struct PlannerSettings: View {
         Text(error ?? "")
       }
     }
+  }
+
+  private var selectedTimeZone: Binding<String> {
+    Binding(
+      get: { store.state.timeZoneID },
+      set: { zone in
+        do { try store.setTimeZone(zone) }
+        catch { self.error = error.localizedDescription }
+      })
   }
 }
