@@ -321,7 +321,7 @@ struct PlannerView: View {
 }
 
 private struct PlannerSettings: View {
-  @Environment(.dismiss) private var dismiss
+  @Environment(\.dismiss) private var dismiss
   let store: PlannerStore
   @State private var error: String?
 
