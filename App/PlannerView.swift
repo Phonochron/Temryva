@@ -592,34 +592,59 @@ private struct PlannerSettings: View {
   let store: PlannerStore
   @State private var error: String?
 
+  private var timeZoneIdentifiers: [String] {
+    TimeZone.knownTimeZoneIdentifiers
+  }
+
+  private var errorAlertPresented: Binding<Bool> {
+    Binding(get: { error != nil }, set: { if !$0 { error = nil } })
+  }
+
   var body: some View {
     NavigationStack {
-      Form {
-        Section("Planning time zone") {
-          Picker("Time zone", selection: selectedTimeZone) {
-            ForEach(TimeZone.knownTimeZoneIdentifiers, id: .self) { Text($0).tag($0) }
+      settingsForm
+        .navigationTitle("Settings")
+        .toolbar {
+          ToolbarItem(placement: .confirmationAction) {
+            Button("Done") { dismiss() }
           }
         }
-        Section("Scheduling rules") {
-          Text("Plans span 14 local days, with the earliest deadlines first. Priority breaks deadline ties.")
-          Text("Sessions last 30–60 minutes. Shorter work stays unscheduled.")
+        .alert("Unable to set time zone", isPresented: errorAlertPresented) {
+          Button("OK") { error = nil }
+        } message: {
+          Text(error ?? "")
         }
-        Section("Privacy") {
-          Text("Saved locally on this device. No account or cloud service is required.")
+    }
+  }
+
+  private var settingsForm: some View {
+    Form {
+      timeZoneSection
+      schedulingRulesSection
+      privacySection
+    }
+  }
+
+  private var timeZoneSection: some View {
+    Section("Planning time zone") {
+      Picker("Time zone", selection: selectedTimeZone) {
+        ForEach(timeZoneIdentifiers, id: \.self) { identifier in
+          Text(identifier).tag(identifier)
         }
       }
-      .navigationTitle("Settings")
-      .toolbar {
-        ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
-      }
-      .alert(
-        "Unable to set time zone",
-        isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })
-      ) {
-        Button("OK") { error = nil }
-      } message: {
-        Text(error ?? "")
-      }
+    }
+  }
+
+  private var schedulingRulesSection: some View {
+    Section("Scheduling rules") {
+      Text("Plans span 14 local days, with the earliest deadlines first. Priority breaks deadline ties.")
+      Text("Sessions last 30–60 minutes. Shorter work stays unscheduled.")
+    }
+  }
+
+  private var privacySection: some View {
+    Section("Privacy") {
+      Text("Saved locally on this device. No account or cloud service is required.")
     }
   }
 
