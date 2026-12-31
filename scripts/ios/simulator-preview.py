@@ -25,6 +25,13 @@ def appearances(name):
     return ("light", "dark") if name in dark_targets else ("light",)
 
 
+def screenshot_targets():
+    targets = enumerate(screens, 1)
+    if os.environ.get("DEADLINE_GAP_ONLY") == "true":
+        return [(i, screen) for i, screen in targets if i >= 15]
+    return list(targets)
+
+
 def sim(*args):
     return subprocess.check_output(["xcrun", "simctl", *args], text=True, timeout=90).strip()
 
@@ -55,7 +62,7 @@ def select():
 def capture():
     udid = os.environ["UDID"]
     containers = Path.home() / "Library/Developer/CoreSimulator/Devices" / udid / "data/Containers/Data/Application"
-    targets = {f"{i:02}-{s}" for i, s in enumerate(screens, 1)}
+    targets = {f"{i:02}-{s}" for i, s in screenshot_targets()}
     recordings = {"motion-normal", "motion-reduced"}
     recorder = None
     active_name = None
@@ -126,7 +133,9 @@ def manifest():
     data = dict(commit=os.environ["GITHUB_SHA"], run=os.environ["GITHUB_RUN_ID"],
                 device=json.loads((logs / "device.json").read_text()), screenshots=[],
                 limitations="SC-06 shows empty workload. SC-09 through SC-13 use saved fictional data. SC-12 retains an approved over-capacity report. SC-14 uses an accessibility text size.")
-    for i, screen in enumerate(screens, 1):
+    if os.environ.get("DEADLINE_GAP_ONLY") == "true":
+        data["limitations"] = "Deadline Gap screens use fictional workload and availability."
+    for i, screen in screenshot_targets():
         target = f"{i:02}-{screen}"
         for mode in appearances(target):
             name = f"{mode}/{target}.png"

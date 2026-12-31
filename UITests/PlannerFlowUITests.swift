@@ -356,6 +356,26 @@ final class PlannerFlowUITests: XCTestCase {
     try verifyLargeTypePlanner()
   }
 
+  func testDeadlineGapScreens() throws {
+    continueAfterFailure = false
+    app.launch()
+    openPlan()
+    let manage = app.buttons["Manage tasks and availability"]
+    visible(manage)
+    manage.tap()
+    app.buttons["Add course"].tap()
+    app.buttons["Add task"].tap()
+    app.buttons["Save"].tap()
+    let generate = app.buttons["Generate 14-day preview"]
+    visible(generate)
+    generate.tap()
+    reveal(app.buttons["add-deadline-study-time"], upward: true)
+    try verifyDeadlineReviewCancellation()
+    app.buttons["Approve this plan"].tap()
+    app.tabBars.buttons["Today"].tap()
+    try capture("18-today-deadline-gap", showing: app.buttons["review-deadline-gap"])
+  }
+
   private func verifyDeadlineReviewCancellation() throws {
     let addTime = app.buttons["add-deadline-study-time"]
     reveal(addTime, upward: false)
