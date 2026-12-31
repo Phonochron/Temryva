@@ -30,7 +30,7 @@ Open Study History from Today to see saved Study Log entries grouped by date, ne
 
 ### Deadline Gap
 
-When the scheduler proves a shortfall before an upcoming deadline, Plan shows the earliest affected deadline, the minimum extra time needed, and tasks still unscheduled in that period. **Explore in Plan Lab** opens Plan Lab with a draft and the availability editor. Changes stay in the draft until Apply. Passed deadlines and placement constraints alone do not produce this guidance.
+When the scheduler proves a shortfall before an upcoming deadline, Plan shows the earliest affected deadline, free time before it, the minimum extra time needed, and work still unscheduled. The guidance precedes preview approval. **Add study time** opens a focused weekly availability draft. **Preview changes** checks the same planning context and shows how much work still needs time. **Save study time and approve plan** commits the availability and schedule together. Leaving the draft preserves saved data. Today shows the current deadline gap with a single review action. The 14-day totals remain in Plan details. Passed deadlines and placement constraints alone do not produce deadline guidance.
 
 ## Non-goals
 

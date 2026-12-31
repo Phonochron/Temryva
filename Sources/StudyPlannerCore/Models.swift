@@ -103,6 +103,7 @@ public enum Feasibility: String, Codable, Sendable {
 public struct DeadlineShortfall: Codable, Equatable, Sendable {
   public let deadline: Date
   public let minutes: Int
+  public let availableMinutes: Int?
 }
 
 public struct SchedulerReport: Codable, Equatable, Sendable {

@@ -182,6 +182,12 @@ struct PlannerView: View {
       List {
         let approved = store.state.approvedPlan
         let current = approved.flatMap { isCurrent($0, now: timeline.date) ? $0 : nil }
+        let reviewedPreview = preview.flatMap { $0.report.context.isOnPlanningDay(timeline.date) ? $0 : nil }
+        let todayGuidance = reviewedPreview.flatMap {
+          deadlineGuidance($0.report, input: $0.request.input, now: timeline.date)
+        } ?? current.flatMap {
+          deadlineGuidance($0.report, input: $0.input, now: timeline.date)
+        }
         Text(timeline.date, format: dateFormat)
           .font(.subheadline)
           .foregroundStyle(.secondary)
@@ -253,18 +259,33 @@ struct PlannerView: View {
               }
             }
           }
-        } else if approved == nil {
+        } else if approved == nil, todayGuidance == nil {
           firstPlanSetup
-        } else if progressReceipt == nil {
+        } else if progressReceipt == nil, todayGuidance == nil {
           Section {
             Text(todayMessage(hasPlan: approved != nil, current: current != nil))
               .foregroundStyle(.secondary)
             if store.state.input.courses.isEmpty {
               Button("Add your first course", systemImage: "plus") { editor = .courses }
             } else {
-              Button("Open plan") { destination = .plan }
+              Button(current == nil ? "Preview updated plan" : "Open plan") {
+                if current == nil { startPreview() }
+                destination = .plan
+              }
             }
           }
+        }
+        if let todayGuidance {
+          Section {
+            DeadlineGapSummary(guidance: todayGuidance, compact: true)
+            Button("Review deadline gap", systemImage: "calendar.badge.clock") {
+              startPreview()
+              destination = .plan
+            }
+            .tint(PlannerAppearance.accent)
+            .accessibilityIdentifier("review-deadline-gap")
+          }
+          .listRowBackground(PlannerAppearance.sessionSurface)
         }
         if let report = current?.report, report.requiredMinutes > 0 {
           Section("Plan coverage") {
@@ -273,8 +294,10 @@ struct PlannerView: View {
               .tint(PlannerAppearance.accent)
               .accessibilityLabel("Scheduled workload")
             LabeledContent("Unscheduled", value: "\(report.unscheduledMinutes) min")
-            Button("Open plan") { destination = .plan }
-              .tint(PlannerAppearance.accent)
+            if !upcoming.isEmpty, todayGuidance == nil {
+              Button("Open plan") { destination = .plan }
+                .tint(PlannerAppearance.accent)
+            }
           }
         }
       }
@@ -310,9 +333,9 @@ struct PlannerView: View {
         ProgressView(value: Double(step.rawValue), total: 3)
           .tint(PlannerAppearance.accent)
           .accessibilityLabel("Plan setup")
-          .accessibilityValue("\(step.rawValue) of 3 steps complete")
+          .accessibilityValue(step == .ready ? "All inputs added" : "\(step.rawValue) of 3 inputs added")
           .animation(reduceMotion ? nil : PlannerAppearance.feedback, value: step)
-        Text("\(step.rawValue) of 3 steps complete")
+        Text(step == .ready ? "All inputs added" : "\(step.rawValue) of 3 inputs added")
           .font(.caption.monospacedDigit())
           .foregroundStyle(.secondary)
           .accessibilityHidden(true)
@@ -326,7 +349,7 @@ struct PlannerView: View {
         case .task: openQuickTask()
         case .availability: editor = .availability
         case .ready:
-          if request == nil, preview == nil { startPreview() }
+          if request == nil, preview?.report.context.isOnPlanningDay(.now) != true { startPreview() }
           destination = .plan
         }
       } label: {
@@ -345,6 +368,12 @@ struct PlannerView: View {
       planList
         .onChange(of: activeProgressReview?.id, initial: true) {
           if activeProgressReview != nil { scroll.scrollTo("progress-review-heading", anchor: .top) }
+        }
+        .onChange(of: preview?.request.id, initial: true) {
+          guard preview != nil else { return }
+          withAnimation(reduceMotion ? nil : PlannerAppearance.feedback) {
+            scroll.scrollTo("plan-preview-start", anchor: .top)
+          }
         }
     }
   }
@@ -385,23 +414,10 @@ struct PlannerView: View {
         }
       }
       if let preview {
-        Section("Preview actions") {
-          Button("Approve this plan") {
-            do {
-              try store.approve(preview.report, input: preview.request.input, revision: preview.request.revision)
-              self.preview = nil
-              progressReceipt = nil
-            } catch { self.error = error.localizedDescription }
-          }
-          .disabled(preview.report.status == .invalidInput || request != nil)
-          Button("Discard preview", role: .cancel) {
-            request = nil
-            self.preview = nil
-          }
-        }
-        ReportView(report: preview.report, input: preview.request.input, stateLabel: "Preview · Unsaved",
-                   availabilityStore: store)
-      } else if request?.receipt == nil, let approved = store.state.approvedPlan {
+        previewOutcome(preview)
+        previewActions(preview)
+        ReportView(report: preview.report, input: preview.request.input, stateLabel: "Preview · Unsaved")
+      } else if request == nil, let approved = store.state.approvedPlan {
         if !isCurrent(approved, now: .now) {
           Section {
             PlannerStatus(
@@ -409,9 +425,12 @@ struct PlannerView: View {
               symbol: "clock.badge.exclamationmark")
           }
         }
-        ReportView(report: approved.report, input: approved.input, stateLabel: "Approved plan",
-                   availabilityStore: isCurrent(approved, now: .now) ? store : nil)
-      } else if request?.receipt == nil {
+        if isCurrent(approved, now: .now),
+          let guidance = deadlineGuidance(approved.report, input: approved.input, now: .now) {
+          deadlineGapSection(guidance, preview: false)
+        }
+        ReportView(report: approved.report, input: approved.input, stateLabel: "Approved plan")
+      } else if request == nil {
         Section {
           Text("Generate a preview to see what fits. Approval saves the schedule.")
             .foregroundStyle(.secondary)
@@ -419,6 +438,73 @@ struct PlannerView: View {
       }
     }
     .modifier(PlannerSurface())
+  }
+
+  @ViewBuilder
+  private func previewOutcome(_ preview: Preview) -> some View {
+    let report = preview.report
+    if let guidance = deadlineGuidance(report, input: preview.request.input, now: .now) {
+      deadlineGapSection(guidance, preview: true)
+    } else {
+      Section {
+        if report.status == .invalidInput {
+          PlannerStatus(title: "Check your planner inputs", symbol: "exclamationmark.octagon")
+            .id("plan-preview-start")
+        } else {
+          PlannerStatus(
+            title: report.unscheduledMinutes == 0 ? "Preview ready" : "Some work still needs study time",
+            symbol: report.unscheduledMinutes == 0 ? "calendar" : "clock.badge.exclamationmark")
+            .id("plan-preview-start")
+        }
+      }
+    }
+  }
+
+  private func previewActions(_ preview: Preview) -> some View {
+    Section("Preview actions") {
+      Button("Approve this plan") {
+        do {
+          try store.approve(preview.report, input: preview.request.input, revision: preview.request.revision)
+          self.preview = nil
+          progressReceipt = nil
+        } catch { self.error = error.localizedDescription }
+      }
+      .disabled(preview.report.status == .invalidInput || request != nil)
+      Button("Discard preview", role: .cancel) {
+        request = nil
+        self.preview = nil
+      }
+    }
+  }
+
+  private func deadlineGuidance(_ report: SchedulerReport, input: PlannerInput, now: Date) -> DeadlineGuidance? {
+    guard report.context.isOnPlanningDay(now),
+      let guidance = DeadlineGuidance(report: report, input: input), guidance.gap.deadline > now
+    else { return nil }
+    return guidance
+  }
+
+  private func deadlineGapSection(_ guidance: DeadlineGuidance, preview: Bool) -> some View {
+    Section {
+      DeadlineGapSummary(guidance: guidance)
+        .id(preview ? "plan-preview-start" : "approved-deadline-gap")
+      if preview {
+        NavigationLink {
+          ScenarioView(store: store, deadlineGuidance: guidance)
+        } label: {
+          Label("Add study time", systemImage: "clock.badge.plus")
+            .font(.body.weight(.semibold))
+            .foregroundStyle(PlannerAppearance.accent)
+        }
+        .accessibilityIdentifier("add-deadline-study-time")
+      } else {
+        Button("Review deadline gap", systemImage: "calendar.badge.clock") { startPreview() }
+          .tint(PlannerAppearance.accent)
+      }
+    } header: {
+      if preview { Text("Preview · Unsaved") }
+    }
+    .listRowBackground(PlannerAppearance.sessionSurface)
   }
 
   private func startPreview(receipt: ProgressReceipt? = nil) {

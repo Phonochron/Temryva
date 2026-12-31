@@ -1,11 +1,104 @@
 import StudyPlannerCore
 import SwiftUI
 
+struct DeadlineGuidance {
+  let gap: DeadlineShortfall
+  let context: PlanningContext
+  let tasks: [AcademicTask]
+  let remainingByTask: [UUID: Int]
+
+  init?(report: SchedulerReport, input: PlannerInput) {
+    guard let gap = report.nextDeadlineShortfall else { return nil }
+    self.gap = gap
+    context = report.context
+    let placed = Self.scheduledByTask(report)
+    tasks = input.tasks.filter {
+      $0.deadline > report.context.start && $0.deadline <= gap.deadline
+        && $0.remainingMinutes > placed[$0.id, default: 0]
+    }.sorted { ($0.deadline, $0.id.uuidString) < ($1.deadline, $1.id.uuidString) }
+    guard !tasks.isEmpty else { return nil }
+    remainingByTask = Dictionary(uniqueKeysWithValues: tasks.map {
+      ($0.id, $0.remainingMinutes - placed[$0.id, default: 0])
+    })
+  }
+
+  var title: String {
+    tasks.count == 1 ? "\(tasks[0].title) needs study time" : "Upcoming tasks need study time"
+  }
+
+  var deadlineLabel: String { displayDeadline(gap.deadline) }
+  var firstTaskDeadlineLabel: String { displayDeadline(tasks[0].deadline) }
+
+  func displayDeadline(_ date: Date) -> String {
+    var format = Date.FormatStyle.dateTime.weekday(.abbreviated).day().month(.abbreviated)
+      .hour().minute()
+    format.timeZone = TimeZone(identifier: context.timeZoneID) ?? .gmt
+    return date.formatted(format)
+  }
+
+  func minutesStillUnscheduled(in report: SchedulerReport) -> Int {
+    let placed = Self.scheduledByTask(report)
+    return tasks.reduce(0) { $0 + max(0, $1.remainingMinutes - placed[$1.id, default: 0]) }
+  }
+
+  private static func scheduledByTask(_ report: SchedulerReport) -> [UUID: Int] {
+    report.sessions.reduce(into: [:]) { $0[$1.taskID, default: 0] += $1.minutes }
+  }
+}
+
+struct DeadlineGapSummary: View {
+  let guidance: DeadlineGuidance
+  var compact = false
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 8) {
+      Label("Deadline Gap", systemImage: "clock.badge.exclamationmark")
+        .font(.subheadline.weight(.semibold))
+        .foregroundStyle(PlannerAppearance.accent)
+      Text(guidance.title)
+        .font(.system(.title2, design: .serif))
+        .accessibilityAddTraits(.isHeader)
+      Text("Due by \(guidance.deadlineLabel)")
+        .font(.subheadline)
+        .foregroundStyle(.secondary)
+      if !compact {
+        if let available = guidance.gap.availableMinutes {
+          Text("\(available) min free for \(available + guidance.gap.minutes) min of work due by then.")
+            .font(.subheadline)
+        }
+        Text("At least \(guidance.gap.minutes) min more needed. Each session needs at least \(guidance.context.minimumSessionMinutes) min.")
+          .font(.subheadline)
+          .foregroundStyle(.secondary)
+        ForEach(guidance.tasks.prefix(3)) { task in
+          let minutes = guidance.remainingByTask[task.id, default: 0]
+          VStack(alignment: .leading, spacing: 3) {
+            Text(guidance.tasks.count == 1 ? "\(minutes) min unscheduled" :
+                  "\(task.title) · \(minutes) min unscheduled")
+            if task.deadline < guidance.gap.deadline {
+              Text("Due \(guidance.displayDeadline(task.deadline))")
+                .foregroundStyle(.secondary)
+            }
+          }
+            .font(.footnote.weight(.medium))
+            .accessibilityElement(children: .combine)
+        }
+        if guidance.tasks.count > 3 {
+          Text("See Plan details for the full breakdown.")
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+        }
+      }
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .fixedSize(horizontal: false, vertical: true)
+    .padding(.vertical, 8)
+  }
+}
+
 struct ReportView: View {
   let report: SchedulerReport
   let input: PlannerInput
   var stateLabel = "Scenario preview"
-  var availabilityStore: PlannerStore? = nil
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var visibleProgress = 0.0
 
@@ -48,28 +141,24 @@ struct ReportView: View {
           .onChange(of: progress) { updateProgress() }
       }
       LabeledContent("Unscheduled", value: "\(report.unscheduledMinutes) min")
-      LabeledContent("Available", value: "\(report.availableMinutes) min")
-      LabeledContent("Required within horizon", value: "\(report.requiredMinutes) min")
-      LabeledContent("Fully scheduled tasks", value: "\(report.fullyScheduledTasks)")
-      LabeledContent("Tasks at risk", value: "\(report.atRiskTasks)")
-      LabeledContent("Outside horizon", value: "\(report.outsideHorizonTasks)")
-      LabeledContent("Time zone", value: report.context.timeZoneID)
-      Text("\(display(report.context.start)) – \(display(report.horizonEnd))")
-        .font(.footnote)
-        .foregroundStyle(.secondary)
-        .accessibilityLabel("Planning period: \(display(report.context.start)) to \(display(report.horizonEnd))")
+      DisclosureGroup("Plan details") {
+        LabeledContent("Available over 14 days", value: "\(report.availableMinutes) min")
+        LabeledContent("Work included", value: "\(report.requiredMinutes) min")
+        LabeledContent("Fully scheduled tasks", value: "\(report.fullyScheduledTasks)")
+        LabeledContent("Tasks at risk", value: "\(report.atRiskTasks)")
+        LabeledContent("Outside horizon", value: "\(report.outsideHorizonTasks)")
+        LabeledContent("Time zone", value: report.context.timeZoneID)
+        Text("\(display(report.context.start)) – \(display(report.horizonEnd))")
+          .accessibilityLabel("Planning period: \(display(report.context.start)) to \(display(report.horizonEnd))")
+        ForEach(Array(report.explanations.enumerated()), id: \.offset) { _, text in
+          Text(displayExplanation(text))
+            .font(.subheadline)
+        }
+      }
     } header: {
       VStack(alignment: .leading, spacing: 4) {
         Text("Feasibility")
         Text(stateLabel).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
-      }
-    }
-    if let availabilityStore, let gap = report.nextDeadlineShortfall {
-      shortfallSection(gap, store: availabilityStore)
-    }
-    if !report.explanations.isEmpty {
-      Section("Explanation") {
-        ForEach(Array(report.explanations.enumerated()), id: \.offset) { _, text in Text(text) }
       }
     }
     if report.sessions.isEmpty {
@@ -90,46 +179,11 @@ struct ReportView: View {
     }
   }
 
-  private func shortfallSection(_ gap: DeadlineShortfall, store: PlannerStore) -> some View {
-    let scheduled = Dictionary(grouping: report.sessions, by: \.taskID)
-      .mapValues { $0.reduce(0) { $0 + $1.minutes } }
-    let affected = input.tasks.filter {
-      $0.deadline > report.context.start && $0.deadline <= gap.deadline
-        && $0.remainingMinutes > scheduled[$0.id, default: 0]
-    }.sorted { $0.deadline < $1.deadline }
-
-    return Section("Deadline Gap") {
-      VStack(alignment: .leading, spacing: 6) {
-        Text("At least \(gap.minutes) min short")
-          .font(.system(.title2, design: .serif).monospacedDigit())
-          .accessibilityAddTraits(.isHeader)
-        Text("By \(display(gap.deadline))")
-          .font(.subheadline)
-          .foregroundStyle(.secondary)
-      }
-      .fixedSize(horizontal: false, vertical: true)
-
-      ForEach(affected.prefix(3)) { task in
-        VStack(alignment: .leading, spacing: 4) {
-          Text(task.title).font(.headline)
-          Text("\(task.remainingMinutes - scheduled[task.id, default: 0]) min unscheduled")
-            .font(.subheadline)
-            .foregroundStyle(.secondary)
-        }
-        .accessibilityElement(children: .combine)
-      }
-      if affected.count > 3 {
-        Text("See Explanation for the other affected tasks.")
-          .font(.subheadline)
-          .foregroundStyle(.secondary)
-      }
-      NavigationLink {
-        ScenarioView(store: store, availabilityContext: report.context)
-      } label: {
-        Label("Explore in Plan Lab", systemImage: "clock.badge.plus")
-          .foregroundStyle(PlannerAppearance.accent)
-      }
-    }
+  private func displayExplanation(_ text: String) -> String {
+    guard text.hasPrefix("By "), let delimiter = text.range(of: ", required work "),
+      let date = ISO8601DateFormatter().date(from: String(text[..<delimiter.lowerBound].dropFirst(3)))
+    else { return text }
+    return "By \(display(date))" + text[delimiter.lowerBound...]
   }
 
   private func updateProgress() {

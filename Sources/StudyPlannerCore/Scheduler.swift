@@ -89,7 +89,8 @@ public enum Scheduler {
         let gap = upcomingWork - minutesBeforeDeadline
         if gap > 0,
           result.nextDeadlineShortfall == nil || result.nextDeadlineShortfall?.deadline == task.deadline {
-          result.nextDeadlineShortfall = DeadlineShortfall(deadline: task.deadline, minutes: gap)
+          result.nextDeadlineShortfall = DeadlineShortfall(
+            deadline: task.deadline, minutes: gap, availableMinutes: minutesBeforeDeadline)
         }
       }
       if cumulative > minutesBeforeDeadline {

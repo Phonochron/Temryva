@@ -17,12 +17,22 @@ struct InputEditor: View {
   @Environment(\.dismiss) private var dismiss
   @State var input: PlannerInput
   var section: WorkloadSection = .all
+  var deadlineGuidance: DeadlineGuidance? = nil
   let onSave: (PlannerInput) throws -> Void
   @State private var error: String?
+  @State private var expandedAvailability: Set<UUID> = []
 
   var body: some View {
     NavigationStack {
       Form {
+        if let deadlineGuidance {
+          Section {
+            DeadlineGapSummary(guidance: deadlineGuidance, compact: true)
+            Text("Try a weekly study window before \(deadlineGuidance.firstTaskDeadlineLabel), then preview the changes.")
+              .font(.subheadline)
+              .foregroundStyle(.secondary)
+          }
+        }
         if section.shows(.courses) {
           Section("Courses") {
             ForEach($input.courses) { $course in
@@ -98,8 +108,15 @@ struct InputEditor: View {
         if section.shows(.availability) {
           Section {
             ForEach($input.availability) { $window in
+              let id = window.id
               DisclosureGroup(
-                "\(weekday(window.weekday)) · \(clock(window.startMinute))–\(clock(window.endMinute))"
+                "\(weekday(window.weekday)) · \(clock(window.startMinute))–\(clock(window.endMinute))",
+                isExpanded: Binding(
+                  get: { expandedAvailability.contains(id) },
+                  set: { expanded in
+                    if expanded { expandedAvailability.insert(id) }
+                    else { expandedAvailability.remove(id) }
+                  })
               ) {
                 Picker("Day", selection: $window.weekday) {
                   ForEach(1...7, id: \.self) { Text(weekday($0)).tag($0) }
@@ -114,8 +131,9 @@ struct InputEditor: View {
               }
             }.onDelete { input.availability.remove(atOffsets: $0) }
             Button("Add study window", systemImage: "plus") {
-              input.availability.append(
-                WeeklyWindow(weekday: 2, startMinute: 18 * 60, endMinute: 20 * 60))
+              let window = WeeklyWindow(weekday: 2, startMinute: 18 * 60, endMinute: 20 * 60)
+              input.availability.append(window)
+              if deadlineGuidance != nil { expandedAvailability.insert(window.id) }
             }
           } header: {
             Text("Weekly study availability")
@@ -151,7 +169,7 @@ struct InputEditor: View {
       .toolbar {
         ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
         ToolbarItem(placement: .confirmationAction) {
-          Button("Save") {
+          Button(deadlineGuidance == nil ? "Save" : "Preview changes") {
             do {
               try onSave(input)
               dismiss()

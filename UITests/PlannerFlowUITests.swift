@@ -280,6 +280,7 @@ final class PlannerFlowUITests: XCTestCase {
     let approve = app.buttons["Approve this plan"]
     reveal(approve, upward: true)
     try captureReport("11-over-capacity-preview", status: "Over Capacity")
+    try verifyDeadlineReviewCancellation()
     reveal(approve, upward: false)
     approve.tap()
     XCTAssertTrue(app.buttons["Approve this plan"].waitForNonExistence(timeout: 10))
@@ -292,6 +293,17 @@ final class PlannerFlowUITests: XCTestCase {
     openPlan()
     visible(manage)
     try captureReport("12-approved-schedule", status: "Over Capacity")
+
+    app.tabBars.buttons["Today"].tap()
+    let reviewGap = app.buttons["review-deadline-gap"]
+    try capture("18-today-deadline-gap", showing: reviewGap)
+    XCTAssertFalse(app.buttons["Open plan"].exists)
+    reviewGap.tap()
+    let addTime = app.buttons["add-deadline-study-time"]
+    reveal(addTime, upward: true)
+    attachScreen("Deadline Gap after opening from Today")
+    reveal(app.buttons["Discard preview"], upward: true)
+    app.buttons["Discard preview"].tap()
 
     openScenario()
     let create = app.buttons["Create scenario"]
@@ -342,6 +354,32 @@ final class PlannerFlowUITests: XCTestCase {
 
     try verifyWorkloadEdits(manage: manage)
     try verifyLargeTypePlanner()
+  }
+
+  private func verifyDeadlineReviewCancellation() throws {
+    let addTime = app.buttons["add-deadline-study-time"]
+    reveal(addTime, upward: false)
+    try capture("15-deadline-gap", showing: addTime)
+    addTime.tap()
+    try capture("16-study-time-editor", showing: app.buttons["Preview changes"])
+    let addWindow = app.buttons["Add study window"]
+    reveal(addWindow, upward: true)
+    addWindow.tap()
+    app.buttons["Cancel"].tap()
+
+    let editTime = app.buttons["Add study time"]
+    visible(editTime)
+    editTime.tap()
+    visible(app.buttons["Preview changes"])
+    XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label CONTAINS '18:00'")).firstMatch.exists)
+    app.buttons["Preview changes"].tap()
+    let remaining = app.staticTexts["60 min still to schedule"]
+    reveal(remaining, upward: false)
+    try capture("17-study-time-preview", showing: remaining)
+    XCTAssertFalse(app.buttons["Save study time and approve plan"].exists)
+    XCTAssertFalse(app.buttons["Save study time and approve partial plan"].exists)
+    app.navigationBars["Study Time"].buttons.firstMatch.tap()
+    reveal(app.buttons["Approve this plan"], upward: true)
   }
 
   private func verifyScenarioDuration(baseline: String, proposed: String, change: String) {

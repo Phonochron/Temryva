@@ -13,10 +13,12 @@ root = Path("screenshots")
 screens = (
     "planner edit-inputs course-management task-management study-availability "
     "feasibility-report what-if settings saved-workload scenario-comparison "
-    "over-capacity-preview approved-schedule feasible-schedule large-type-planner"
+    "over-capacity-preview approved-schedule feasible-schedule large-type-planner "
+    "deadline-gap study-time-editor study-time-preview today-deadline-gap"
 ).split()
 dark_targets = {"01-planner", "02-edit-inputs", "09-saved-workload",
-                "10-scenario-comparison", "13-feasible-schedule"}
+                "10-scenario-comparison", "13-feasible-schedule", "15-deadline-gap",
+                "16-study-time-editor", "17-study-time-preview", "18-today-deadline-gap"}
 
 
 def appearances(name):

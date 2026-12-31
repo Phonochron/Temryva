@@ -64,9 +64,9 @@ The [Field Notes design system](docs/archive/field-notes/design-system.md) and i
 | C04 C06 C08 | FR-WORK-001 | InputEditor / PlannerStore | T6-001 T7-002 T8-001 | Editor screenshots and hosted reload |
 | C04 C08 | FR-WORK-002 | InputEditor / Scheduler | T6-001 T7-002 T8-001 | Weekly commitment and capacity tests |
 | C03 C04 | FR-PLAN-001 | Scheduler | T6-002 T8-001 | Determinism and DST tests |
-| C04 C05 | FR-PLAN-002 | Scheduler / ReportView | T6-002 T7-002 T8-001 | Capacity test and SC-06 |
+| C04 C05 C10 | FR-PLAN-002 | Scheduler / PlannerView / ReportView | T6-002 T7-002 T7-005 T8-001 | Capacity tests and SC-06. Native guided review pending. |
 | C06 | FR-PLAN-003 | PlannerView / PlannerStore | T6-002 T8-001 | Core staleness and upgrade approval |
-| C06 C08 | FR-SCEN-001 | Scenario / ScenarioView | T6-003 T7-002 T8-001 | Core draft isolation and SC-07 |
+| C06 C08 | FR-SCEN-001 | Scenario / ScenarioView | T6-003 T7-002 T7-005 T8-001 | Core draft isolation and SC-07 |
 | C06 C07 | FR-SCEN-002 | Scenario / PlannerStore | T6-003 T8-001 | Core revision guard and hosted Apply |
 | C09 C13 | NFR-PERF-001 | Scheduler | T8-002 | Release timing pending |
 | C07 C09 | NFR-DATA-001 | PlannerStore / upgrade probe | T6-003 T8-001 | Both upgrade probes and matched snapshots |

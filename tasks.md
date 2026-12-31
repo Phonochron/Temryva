@@ -72,6 +72,14 @@ Phase 6 functional tasks were verified through domain, hosted and UI evidence. L
 - Check the Today route, empty state, date grouping, and current-week total. Verify a saved entry survives reload and a rejected or failed save changes neither history nor workload.
 - Verify Undo from Today and Study History. Cover reload, a stale revision, a duplicate Undo, and a failed write.
 
+## T7-005 Connect deadline review to study time
+
+- Status **Implemented locally. Native verification pending.**
+- Requirements FR-PLAN-002, FR-PLAN-003, FR-SCEN-001, FR-SCEN-002, NFR-A11Y-001.
+- All 20 StudyPlannerCore tests passed in Swift 6.0 on Linux, including deadline capacity, draft application and decoding a legacy gap without a capacity field.
+- Native coverage is pending for the deadline summary before approval, focused availability editing, cancellation, preview of remaining work, and explicit save and approval.
+- Check the Today review route and the guided result in Light and Dark Mode, largest Dynamic Type, and Reduce Motion in native CI.
+
 ## T8-001 Expand functional and device regression
 
 - Phase 8. Status **Not started**.

@@ -180,6 +180,41 @@ final class SchedulerTests: XCTestCase {
     XCTAssertNil(report.nextDeadlineShortfall)
   }
 
+  func testDeadlineReviewSeparatesAvailableTimeFromThePlanningHorizon() throws {
+    var state = PlannerState()
+    state.input = fixture(minutes: 75, capacity: 120)
+    // The first deadline clips today's window to ten minutes. Next week's window still counts toward the horizon.
+    state.input.tasks[0].deadline = start.addingTimeInterval(10 * 60)
+    let draft = ScenarioDraft(state: state, context: context)
+    let gap = try XCTUnwrap(draft.baseline.nextDeadlineShortfall)
+    XCTAssertGreaterThan(draft.baseline.availableMinutes, 75)
+    XCTAssertEqual(gap.availableMinutes, 10)
+    XCTAssertEqual(gap.minutes, 65)
+    XCTAssertEqual(draft.baseline.unscheduledMinutes, 75)
+
+    // Recreate the review with tomorrow's deadline and a ten-minute study window, then make room for two sessions.
+    state.input = fixture(minutes: 75, capacity: 10)
+    let review = ScenarioDraft(state: state, context: context)
+    var proposed = review.input
+    proposed.availability[0].endMinute = proposed.availability[0].startMinute + 75
+    let evaluated = review.evaluating(proposed)
+    XCTAssertEqual(evaluated.baseline.nextDeadlineShortfall?.availableMinutes, 10)
+    XCTAssertEqual(evaluated.proposed.scheduledMinutes, 75)
+    XCTAssertNil(evaluated.proposed.nextDeadlineShortfall)
+    XCTAssertNil(state.approvedPlan)
+    XCTAssertEqual(state.input.availability, review.input.availability)
+    let approved = try evaluated.applying(to: state)
+    XCTAssertEqual(approved.input, proposed)
+    XCTAssertEqual(approved.approvedPlan?.report.scheduledMinutes, 75)
+  }
+
+  func testDeadlineGapDecodesWithoutAvailableMinutes() throws {
+    let legacy = Data(#"{"deadline":0,"minutes":65}"#.utf8)
+    let gap = try JSONDecoder().decode(DeadlineShortfall.self, from: legacy)
+    XCTAssertEqual(gap.minutes, 65)
+    XCTAssertNil(gap.availableMinutes)
+  }
+
   func testOverdueOutsideHorizonAndInvalidInput() {
     var input = fixture()
     input.tasks[0].deadline = start.addingTimeInterval(-60)
