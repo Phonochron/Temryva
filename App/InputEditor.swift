@@ -210,7 +210,7 @@ struct QuickTaskEditor: View {
         }
       }
       .modifier(PlannerSurface())
-      .navigationTitle("New task")
+      .navigationTitle("Quick Capture")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }

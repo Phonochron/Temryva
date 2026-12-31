@@ -8,12 +8,15 @@ struct ScenarioView: View {
   }
 
   let store: PlannerStore
+  var availabilityContext: PlanningContext? = nil
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.dynamicTypeSize) private var typeSize
   @State private var draft: ScenarioDraft?
   @State private var editing = false
   @State private var error: String?
   @State private var request: ComparisonRequest?
+  @State private var openAvailability = false
+  @State private var startedGuidedDraft = false
 
   var body: some View {
     List {
@@ -51,6 +54,7 @@ struct ScenarioView: View {
           Button("Discard scenario", role: .cancel) {
             request = nil
             self.draft = nil
+            openAvailability = false
           }
           if draft.baselineRevision != store.state.revision {
             PlannerStatus(title: "Baseline changed. Discard and start a new scenario.",
@@ -66,16 +70,23 @@ struct ScenarioView: View {
           Text("Compare changes before applying them to your plan.")
             .foregroundStyle(.secondary)
           Button("Create scenario", systemImage: "plus") {
-            let baseline = store.state
-            let context = store.planningContext()
-            request = ComparisonRequest { ScenarioDraft(state: baseline, context: context) }
+            createDraft(context: store.planningContext())
           }
           .disabled(request != nil)
         }
       }
     }
       .modifier(PlannerSurface())
-      .navigationTitle("What-if")
+      .navigationTitle("Plan Lab")
+      .onAppear {
+        guard let availabilityContext, !startedGuidedDraft else { return }
+        startedGuidedDraft = true
+        openAvailability = true
+        let current = store.planningContext()
+        let matchesDay = availabilityContext.timeZoneID == current.timeZoneID
+          && availabilityContext.isOnPlanningDay(current.start)
+        createDraft(context: matchesDay ? availabilityContext : current)
+      }
       .task(id: request?.id) {
         guard let work = request else { return }
         let calculation = Task.detached(priority: .userInitiated) { work.calculate() }
@@ -83,10 +94,11 @@ struct ScenarioView: View {
         guard !Task.isCancelled, request?.id == work.id else { return }
         draft = result
         request = nil
+        if openAvailability { editing = true }
       }
       .sheet(isPresented: $editing) {
         if let draft {
-          InputEditor(input: draft.input) { input in
+          InputEditor(input: draft.input, section: openAvailability ? .availability : .all) { input in
             let errors = Scheduler.validate(input, context: draft.context)
             guard errors.isEmpty else {
               throw StoreError.validation(errors.joined(separator: "\n"))
@@ -94,6 +106,9 @@ struct ScenarioView: View {
             request = ComparisonRequest { draft.evaluating(input) }
           }
         }
+      }
+      .onChange(of: editing) {
+        if !editing { openAvailability = false }
       }
       .alert(
         "Unable to apply",
@@ -103,6 +118,11 @@ struct ScenarioView: View {
       } message: {
         Text(error ?? "")
       }
+  }
+
+  private func createDraft(context: PlanningContext) {
+    let baseline = store.state
+    request = ComparisonRequest { ScenarioDraft(state: baseline, context: context) }
   }
 
   private func metric(_ title: String, _ baseline: Int, _ proposed: Int, unit: String = "") -> some View {

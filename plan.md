@@ -37,6 +37,10 @@ Tasks order by deadline, higher priority and lexical UUID. Exclude completed tas
 
 ## Persistence and upgrades
 
+Study Log saves each history entry and its workload deduction in the same PlannerStore transaction. The history key is optional in the existing Codable snapshot, so older payloads decode with an empty history and the upgrade fixture retains its original representation until a new session is logged.
+
+A new log records the task ID and saved revision. Undo checks the latest entry ID, current revision, and restored workload bounds before committing the restored task and shortened history. Older entries without this metadata remain readable.
+
 StoredPlanner schema version 1 wraps a Codable PlannerState payload with inputs, revision, time zone and approved plan. Scenario Apply validates baseline revision and persists the new state as one SwiftData write. PlannerStore keeps the previous payload and only publishes updated state on successful save. Expose decode, version and storage failures without resetting. Preserve the app bundle identifier and verify version changes against old fixture stores. In-place simulator upgrade from 0.1.0 to 0.2.0 has equivalent snapshots in run 48966672121. Plan explicit migration and rollback before introducing incompatible schema changes. Sandbox paths can relocate during installation.
 
 Approval checks the captured input, revision, report time zone and selected planning day at the store boundary. The planner uses the same zone-aware day check for stale display. See the [Phase 6 evidence](docs/verification/scheduling-and-persistence-regression.md).

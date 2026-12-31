@@ -100,7 +100,7 @@ final class PlannerFlowUITests: XCTestCase {
   }
 
   private func openScenario() {
-    let link = app.buttons["What-if"].firstMatch
+    let link = app.buttons["Plan Lab"].firstMatch
     reveal(link, upward: false)
     link.tap()
   }
@@ -208,6 +208,21 @@ final class PlannerFlowUITests: XCTestCase {
     app.launch()
     try capture("01-planner", showing: app.tabBars.buttons["Today"])
     XCTAssertTrue(app.navigationBars["Today"].exists)
+    let history = app.buttons["study-history"]
+    visible(history)
+    history.tap()
+    XCTAssertTrue(app.staticTexts["No study sessions yet"].waitForExistence(timeout: 10))
+    let historyBack = app.navigationBars["Study History"].buttons.firstMatch
+    visible(historyBack)
+    historyBack.tap()
+    let setup = app.buttons["first-plan-setup-action"]
+    visible(setup)
+    XCTAssertEqual(setup.label, "Add course")
+    setup.tap()
+    visible(app.buttons["Add course"])
+    app.buttons["Cancel"].tap()
+    visible(setup)
+    XCTAssertEqual(setup.label, "Add course")
     let workload = app.tabBars.buttons["Workload"]
     visible(workload)
     workload.tap()
@@ -245,7 +260,7 @@ final class PlannerFlowUITests: XCTestCase {
     try captureReport("06-feasibility-report", status: "No tasks to schedule.", scheduledMinutes: 0)
     openScenario()
     try capture("07-what-if", showing: app.buttons["Create scenario"])
-    let back = app.navigationBars["What-if"].buttons.firstMatch
+    let back = app.navigationBars["Plan Lab"].buttons.firstMatch
     visible(back)
     back.tap()
     openSettings()

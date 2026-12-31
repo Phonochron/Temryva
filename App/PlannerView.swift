@@ -4,11 +4,58 @@ import SwiftUI
 struct PlannerView: View {
   private enum Destination: Hashable { case today, plan, workload }
 
+  private enum SetupStep: Int {
+    case course = 0, task, availability, ready
+
+    init(input: PlannerInput) {
+      if input.courses.isEmpty { self = .course }
+      else if input.tasks.allSatisfy(\.isComplete) { self = .task }
+      else if input.availability.isEmpty { self = .availability }
+      else { self = .ready }
+    }
+
+    var title: String {
+      switch self {
+      case .course: "Add a course"
+      case .task: "Add your first task"
+      case .availability: "Make time to study"
+      case .ready: "Review your first plan"
+      }
+    }
+
+    var detail: String {
+      switch self {
+      case .course: "Start with one subject you’re studying."
+      case .task: "Give it a deadline and an estimate of the time it needs."
+      case .availability: "Add a weekly study window that falls before your task’s deadline."
+      case .ready: "See what fits in the next 14 days before you approve a schedule."
+      }
+    }
+
+    var action: String {
+      switch self {
+      case .course: "Add course"
+      case .task: "Add task"
+      case .availability: "Set study time"
+      case .ready: "Preview first plan"
+      }
+    }
+  }
+
+  private struct ProgressReceipt: Sendable {
+    let id: UUID
+    let title: String
+    let logged: Int
+    let remaining: Int
+    let revision: Int
+  }
+
   private struct PreviewRequest: Sendable {
     let id = UUID()
     let input: PlannerInput
     let context: PlanningContext
     let revision: Int
+    var receipt: ProgressReceipt? = nil
   }
 
   private struct Preview {
@@ -17,6 +64,7 @@ struct PlannerView: View {
   }
 
   let store: PlannerStore
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var destination = Destination.today
   @State private var editor: WorkloadSection?
   @State private var showsSettings = false
@@ -24,8 +72,12 @@ struct PlannerView: View {
   @State private var request: PreviewRequest?
   @State private var preview: Preview?
   @State private var error: String?
+  @State private var progressEntry: ProgressEntry?
+  @State private var progressReceipt: ProgressReceipt?
+  @State private var restoredMinutes: Int?
 
   private var timeZone: TimeZone { TimeZone(identifier: store.state.timeZoneID) ?? .current }
+  private var activeProgressReview: ProgressReceipt? { request?.receipt ?? preview?.request.receipt }
 
   var body: some View {
     TabView(selection: $destination) {
@@ -34,9 +86,19 @@ struct PlannerView: View {
           .navigationTitle("Today")
           .navigationBarTitleDisplayMode(.large)
           .toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+              NavigationLink {
+                StudyHistoryView(store: store, timeZone: timeZone)
+              } label: {
+                Label("Study History", systemImage: "list.bullet.rectangle")
+              }
+              .accessibilityIdentifier("study-history")
+            }
             settingsButton
-            ToolbarItem(placement: .topBarTrailing) {
-              Button("Add task", systemImage: "plus") { openQuickTask() }
+            if store.state.approvedPlan != nil {
+              ToolbarItem(placement: .topBarTrailing) {
+                Button("Add task", systemImage: "plus") { openQuickTask() }
+              }
             }
           }
       }
@@ -65,9 +127,11 @@ struct PlannerView: View {
     }
     .tint(PlannerAppearance.ink)
     .environment(\.timeZone, timeZone)
+    .onChange(of: destination) { restoredMinutes = nil }
     .onChange(of: store.state.revision) {
-      request = nil
-      preview = nil
+      if let request, request.revision != store.state.revision { self.request = nil }
+      if let preview, preview.request.revision != store.state.revision { self.preview = nil }
+      if let progressReceipt, progressReceipt.revision != store.state.revision { self.progressReceipt = nil }
     }
     .task(id: request?.id) {
       guard let work = request else { return }
@@ -84,6 +148,19 @@ struct PlannerView: View {
     }
     .sheet(isPresented: $showsSettings) { PlannerSettings(store: store) }
     .sheet(isPresented: $showsQuickTask) { QuickTaskEditor(store: store) }
+    .sheet(item: $progressEntry) { entry in
+      StudyProgressSheet(entry: entry) { minutes in
+        let saved = try store.recordStudyProgress(taskID: entry.task.id, minutes: minutes, revision: entry.revision)
+        let receipt = ProgressReceipt(
+          id: saved.id, title: entry.task.title, logged: minutes, remaining: entry.task.remainingMinutes - minutes,
+          revision: store.state.revision)
+        withAnimation(reduceMotion ? nil : PlannerAppearance.feedback) {
+          restoredMinutes = nil
+          progressReceipt = receipt
+        }
+      }
+    }
+    .sensoryFeedback(.success, trigger: progressReceipt?.id) { _, receipt in receipt != nil }
     .alert(
       "Unable to update planner",
       isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })
@@ -109,6 +186,28 @@ struct PlannerView: View {
           .font(.subheadline)
           .foregroundStyle(.secondary)
           .modifier(PlannerTitleRow())
+        if let restoredMinutes {
+          Section {
+            Label("\(restoredMinutes) min restored", systemImage: "checkmark.circle")
+              .font(.subheadline.weight(.semibold))
+          }
+          .transition(.opacity)
+        }
+        if let progressReceipt {
+          Section {
+            progressSummary(progressReceipt)
+            Button("Preview updated plan") {
+              startPreview(receipt: progressReceipt)
+              destination = .plan
+            }
+            .tint(PlannerAppearance.accent)
+            if store.undoableStudyLog?.id == progressReceipt.id {
+              Button("Undo log") { undoLog(progressReceipt) }
+                .foregroundStyle(.secondary)
+            }
+          }
+          .transition(.opacity)
+        }
         let upcoming = current?.report.sessions.filter { $0.end > timeline.date } ?? []
         if let current, let session = upcoming.first,
           let task = current.input.tasks.first(where: { $0.id == session.taskID }) {
@@ -134,6 +233,10 @@ struct PlannerView: View {
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.vertical, 12)
+            Button("Log a session", systemImage: "clock") {
+              progressEntry = ProgressEntry(task: task, minutes: session.minutes, revision: store.state.revision)
+            }
+            .tint(PlannerAppearance.accent)
           }
           .listRowBackground(PlannerAppearance.sessionSurface)
           if upcoming.count > 1 {
@@ -150,7 +253,9 @@ struct PlannerView: View {
               }
             }
           }
-        } else {
+        } else if approved == nil {
+          firstPlanSetup
+        } else if progressReceipt == nil {
           Section {
             Text(todayMessage(hasPlan: approved != nil, current: current != nil))
               .foregroundStyle(.secondary)
@@ -177,28 +282,107 @@ struct PlannerView: View {
     }
   }
 
+  private func undoLog(_ receipt: ProgressReceipt) {
+    do {
+      try withAnimation(reduceMotion ? nil : PlannerAppearance.feedback) {
+        try store.undoStudyProgress(entryID: receipt.id)
+        progressReceipt = nil
+        restoredMinutes = receipt.logged
+      }
+    } catch {
+      self.error = error.localizedDescription
+    }
+  }
+
+  private var firstPlanSetup: some View {
+    let step = SetupStep(input: store.state.input)
+    return Section {
+      VStack(alignment: .leading, spacing: 10) {
+        Text("First Schedule")
+          .font(.subheadline.weight(.semibold))
+          .foregroundStyle(.secondary)
+        Text(step.title)
+          .font(.system(.title2, design: .serif))
+          .accessibilityAddTraits(.isHeader)
+        Text(step.detail)
+          .font(.subheadline)
+          .foregroundStyle(.secondary)
+        ProgressView(value: Double(step.rawValue), total: 3)
+          .tint(PlannerAppearance.accent)
+          .accessibilityLabel("Plan setup")
+          .accessibilityValue("\(step.rawValue) of 3 steps complete")
+          .animation(reduceMotion ? nil : PlannerAppearance.feedback, value: step)
+        Text("\(step.rawValue) of 3 steps complete")
+          .font(.caption.monospacedDigit())
+          .foregroundStyle(.secondary)
+          .accessibilityHidden(true)
+      }
+      .fixedSize(horizontal: false, vertical: true)
+      .padding(.vertical, 8)
+
+      Button {
+        switch step {
+        case .course: editor = .courses
+        case .task: openQuickTask()
+        case .availability: editor = .availability
+        case .ready:
+          if request == nil, preview == nil { startPreview() }
+          destination = .plan
+        }
+      } label: {
+        Text(step.action)
+          .modifier(PlannerActionLabel())
+      }
+      .buttonStyle(.borderedProminent)
+      .tint(PlannerAppearance.accent)
+      .accessibilityIdentifier("first-plan-setup-action")
+    }
+    .listRowBackground(PlannerAppearance.sessionSurface)
+  }
+
   private var plan: some View {
+    ScrollViewReader { scroll in
+      planList
+        .onChange(of: activeProgressReview?.id, initial: true) {
+          if activeProgressReview != nil { scroll.scrollTo("progress-review-heading", anchor: .top) }
+        }
+    }
+  }
+
+  private var planList: some View {
     List {
-      PlannerTitle(title: "Next 14 days", identifier: "study-plan-heading")
-        .modifier(PlannerTitleRow())
-      Section {
-        Button {
-          request = PreviewRequest(
-            input: store.state.input, context: store.planningContext(), revision: store.state.revision)
-        } label: {
-          Text("Generate 14-day preview")
-            .modifier(PlannerActionLabel())
+      if let receipt = activeProgressReview {
+        PlannerTitle(title: "Plan Refresh", identifier: "study-plan-heading")
+          .modifier(PlannerTitleRow())
+          .id("progress-review-heading")
+        Section {
+          progressSummary(receipt)
+          Text("Your approved schedule changes only when you approve this preview.")
+            .font(.subheadline)
+            .foregroundStyle(.secondary)
+          if request != nil { ProgressView("Updating preview") }
         }
-        .buttonStyle(.borderedProminent)
-        .tint(PlannerAppearance.accent)
-        .disabled(request != nil)
-        if request != nil { ProgressView("Generating preview") }
-        NavigationLink {
-          ScenarioView(store: store)
-        } label: {
-          Label("What-if", systemImage: "slider.horizontal.3")
+      } else {
+        PlannerTitle(title: "Next 14 days", identifier: "study-plan-heading")
+          .modifier(PlannerTitleRow())
+        Section {
+          Button {
+            startPreview()
+          } label: {
+            Text("Generate 14-day preview")
+              .modifier(PlannerActionLabel())
+          }
+          .buttonStyle(.borderedProminent)
+          .tint(PlannerAppearance.accent)
+          .disabled(request != nil)
+          if request != nil { ProgressView("Generating preview") }
+          NavigationLink {
+            ScenarioView(store: store)
+          } label: {
+            Label("Plan Lab", systemImage: "slider.horizontal.3")
+          }
+          Button("Manage tasks and availability", systemImage: "square.and.pencil") { editor = .all }
         }
-        Button("Manage tasks and availability", systemImage: "square.and.pencil") { editor = .all }
       }
       if let preview {
         Section("Preview actions") {
@@ -206,6 +390,7 @@ struct PlannerView: View {
             do {
               try store.approve(preview.report, input: preview.request.input, revision: preview.request.revision)
               self.preview = nil
+              progressReceipt = nil
             } catch { self.error = error.localizedDescription }
           }
           .disabled(preview.report.status == .invalidInput || request != nil)
@@ -214,8 +399,9 @@ struct PlannerView: View {
             self.preview = nil
           }
         }
-        ReportView(report: preview.report, input: preview.request.input, stateLabel: "Preview · Unsaved")
-      } else if let approved = store.state.approvedPlan {
+        ReportView(report: preview.report, input: preview.request.input, stateLabel: "Preview · Unsaved",
+                   availabilityStore: store)
+      } else if request?.receipt == nil, let approved = store.state.approvedPlan {
         if !isCurrent(approved, now: .now) {
           Section {
             PlannerStatus(
@@ -223,8 +409,9 @@ struct PlannerView: View {
               symbol: "clock.badge.exclamationmark")
           }
         }
-        ReportView(report: approved.report, input: approved.input, stateLabel: "Approved plan")
-      } else {
+        ReportView(report: approved.report, input: approved.input, stateLabel: "Approved plan",
+                   availabilityStore: isCurrent(approved, now: .now) ? store : nil)
+      } else if request?.receipt == nil {
         Section {
           Text("Generate a preview to see what fits. Approval saves the schedule.")
             .foregroundStyle(.secondary)
@@ -232,6 +419,29 @@ struct PlannerView: View {
       }
     }
     .modifier(PlannerSurface())
+  }
+
+  private func startPreview(receipt: ProgressReceipt? = nil) {
+    preview = nil
+    request = PreviewRequest(
+      input: store.state.input, context: store.planningContext(), revision: store.state.revision,
+      receipt: receipt)
+  }
+
+  private func progressSummary(_ receipt: ProgressReceipt) -> some View {
+    VStack(alignment: .leading, spacing: 6) {
+      Label("\(receipt.logged) min logged", systemImage: "checkmark.circle")
+        .font(.subheadline.weight(.semibold))
+        .foregroundStyle(PlannerAppearance.accent)
+      Text(receipt.title)
+        .font(.system(.title3, design: .serif))
+        .accessibilityAddTraits(.isHeader)
+      Text(receipt.remaining == 0 ? "Task complete" : "\(receipt.remaining) min remaining")
+        .font(.subheadline.monospacedDigit())
+        .foregroundStyle(.secondary)
+    }
+    .fixedSize(horizontal: false, vertical: true)
+    .padding(.vertical, 6)
   }
 
   private var workload: some View {
@@ -317,6 +527,63 @@ struct PlannerView: View {
     if current { return "No upcoming study sessions." }
     if hasPlan { return "Your approved plan needs a refresh." }
     return "Add your workload, then approve a plan to see your next session here."
+  }
+}
+
+private struct ProgressEntry: Identifiable {
+  var id: UUID { task.id }
+  let task: AcademicTask
+  let minutes: Int
+  let revision: Int
+}
+
+private struct StudyProgressSheet: View {
+  @Environment(\.dismiss) private var dismiss
+  let entry: ProgressEntry
+  let save: (Int) throws -> Void
+  @State private var minutes: Int
+  @State private var error: String?
+
+  init(entry: ProgressEntry, save: @escaping (Int) throws -> Void) {
+    self.entry = entry
+    self.save = save
+    _minutes = State(initialValue: min(entry.minutes, entry.task.remainingMinutes))
+  }
+
+  var body: some View {
+    NavigationStack {
+      Form {
+        Section {
+          Text(entry.task.title).font(.system(.title3, design: .serif))
+          Stepper("Time studied: \(minutes) min", value: $minutes, in: 1...entry.task.remainingMinutes)
+          LabeledContent("Remaining after save", value: "\(entry.task.remainingMinutes - minutes) min")
+            .monospacedDigit()
+        } footer: {
+          Text("Your approved schedule stays saved. Review Plan when you’re ready to adjust it.")
+        }
+      }
+      .navigationTitle("Study Log")
+      .navigationBarTitleDisplayMode(.inline)
+      .toolbar {
+        ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+        ToolbarItem(placement: .confirmationAction) {
+          Button("Save") {
+            do {
+              try save(minutes)
+              dismiss()
+            } catch {
+              self.error = error.localizedDescription
+            }
+          }
+          .tint(PlannerAppearance.accent)
+        }
+      }
+      .alert("Unable to log study time", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
+        Button("OK") { error = nil }
+      } message: {
+        Text(error ?? "")
+      }
+    }
   }
 }
 

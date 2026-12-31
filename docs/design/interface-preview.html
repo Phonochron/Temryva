@@ -59,8 +59,18 @@
   .tools { display:flex; gap:.4rem; align-items:center; }
   .tools button { border:0; border-radius:50%; width:44px; padding:0; font-size:1.22rem; }
   .text-button { background:transparent; border:0; padding-inline:0; font-weight:650; color:var(--accent); }
+  .quiet-button { color:var(--secondary); }
   dialog { color:var(--ink); width:min(100% - 2rem,27rem); padding:1.25rem; background:var(--paper); border:1px solid var(--line); border-radius:1.5rem; }
   dialog::backdrop { background:#0008; }
+  #study-sheet { margin:auto auto .6rem; }
+  #setup-progress { width:100%; accent-color:var(--accent); margin:.6rem 0 .15rem; }
+  #progress-preview-title:focus { outline: none; }
+  #history-heading:focus { outline: none; }
+  .history-number { color:var(--accent); }
+  #study-history-preview.entering { animation:arrive .18s ease-out both; }
+  .progress-stepper { display:flex; align-items:center; gap:.55rem; }
+  .progress-stepper input { width:5.5rem; margin:0; text-align:center; }
+  .progress-stepper button { min-width:44px; }
   input,select { width:100%; margin:.25rem 0 .6rem; padding:.55rem; min-height:44px; border:1px solid var(--line); background:var(--base); border-radius:.7rem; color:inherit; }
   input[type="range"] { accent-color:var(--accent); }
   [hidden] { display:none !important; }
@@ -73,19 +83,40 @@
   <header>
     <div><div class="brand">TEMRYVA</div><div class="label">Interactive concept</div></div>
     <div class="tools">
+      <button id="open-study-history" type="button" aria-label="Study History" title="Study History">▤</button>
       <button id="today-add" type="button" aria-label="Add task" title="Add task">+</button>
       <button id="theme" type="button" aria-label="Switch to light mode" title="Switch appearance">◐</button>
     </div>
   </header>
 
   <section id="today" role="tabpanel" aria-labelledby="tab-today" class="section">
+    <div id="today-agenda">
     <p class="label">Monday, 14 December</p>
     <h1>Today</h1>
-    <article class="card" aria-labelledby="next-title">
+    <p class="card" id="today-undo-result" role="status" hidden></p>
+    <section class="card" id="first-plan" aria-labelledby="setup-title" hidden>
+      <p class="label">First Schedule</p>
+      <h2 id="setup-title" class="session-name">Add a course</h2>
+      <p class="label" id="setup-detail">Start with one subject you’re studying.</p>
+      <progress id="setup-progress" max="3" value="0" aria-label="Plan setup"></progress>
+      <p class="label" id="setup-count">0 of 3 steps complete</p>
+      <div class="actions"><button class="primary" id="setup-action" type="button">Add course</button></div>
+    </section>
+    <section class="card" id="progress-confirmation" aria-labelledby="progress-confirmation-title" hidden>
+      <h2 id="progress-confirmation-title" role="status"></h2>
+      <p class="session-name">Research synthesis</p>
+      <p class="label" id="progress-confirmation-remaining"></p>
+      <div class="line">
+        <button class="text-button" type="button" id="progress-review">Preview updated plan</button>
+        <button class="text-button quiet-button" type="button" id="undo-study-log" hidden>Undo log</button>
+      </div>
+    </section>
+    <article class="card" id="next-session" aria-labelledby="next-title">
       <p class="label">Up next</p>
       <h2 id="next-title" class="session-name">Research synthesis</h2>
       <p class="label">Research Methods</p>
       <div class="session-label session-time"><p class="time">16:30–17:15</p><span class="label">45 min</span></div>
+      <button class="text-button" id="log-study" type="button">Log a session</button>
     </article>
     <section class="plain-section" aria-labelledby="later-title">
       <h2 id="later-title">Later</h2>
@@ -99,19 +130,64 @@
       <p class="label" id="today-summary">180 of 240 min covered</p>
       <button class="text-button" type="button" id="open-plan">Open plan</button>
     </section>
+    </div>
+    <section id="study-history-preview" aria-labelledby="history-heading" hidden>
+      <button class="text-button" id="back-from-history" type="button">Today</button>
+      <h1 id="history-heading" tabindex="-1">Study History</h1>
+      <p class="card" id="history-undo-result" role="status" hidden></p>
+      <div class="card" id="history-total" hidden>
+        <p class="label">This week</p>
+        <p class="plan-number history-number" id="history-minutes"></p>
+      </div>
+      <div class="card" id="history-empty" hidden>
+        <h2>No study sessions yet</h2>
+        <p class="label">Log a session from Today to see it here.</p>
+      </div>
+      <div id="history-days"></div>
+    </section>
   </section>
 
   <section id="plan" role="tabpanel" aria-labelledby="tab-plan" class="section" hidden>
     <p class="label">14–27 December</p>
     <h1>Study plan</h1>
+    <section class="card" id="first-plan-preview" aria-labelledby="first-plan-preview-title" hidden>
+      <p class="label">14-day preview · Unsaved</p>
+      <h2 id="first-plan-preview-title" class="session-name" tabindex="-1">Your first plan</h2>
+      <p id="setup-preview-task"></p>
+      <p class="label" id="setup-preview-course"></p>
+      <p class="metric" id="setup-preview-window"></p>
+      <p class="label">This preview shows your sample inputs.</p>
+      <div class="actions">
+        <button class="primary" id="approve-first-plan" type="button">Approve this plan</button>
+        <button id="discard-first-plan" type="button">Discard preview</button>
+      </div>
+    </section>
+    <section class="card" id="progress-preview" aria-labelledby="progress-preview-title" hidden>
+      <p class="label">14-day preview · Unsaved</p>
+      <h2 class="session-name" id="progress-preview-title" tabindex="-1">Plan Refresh</h2>
+      <div class="metric line"><span>Research synthesis</span><strong id="preview-task-remaining"></strong></div>
+      <div class="metric line"><span>Required across all tasks</span><strong id="preview-required"></strong></div>
+      <p class="label">Your approved schedule changes only when you approve this preview.</p>
+      <div class="actions">
+        <button class="primary" id="approve-progress-preview" type="button">Approve this plan</button>
+        <button id="discard-progress-preview" type="button">Discard preview</button>
+      </div>
+    </section>
     <section class="card" aria-labelledby="plan-title">
       <div class="line session-label"><h2 id="plan-title">Approved plan</h2><strong id="plan-status" class="warning">60 min short</strong></div>
       <p class="plan-number" id="scheduled-amount">180 min</p>
       <p class="label" id="plan-summary">180 of 240 min covered</p>
-      <div class="actions"><button class="primary" id="create-draft" type="button">Try what-if</button></div>
+      <div class="actions"><button class="primary" id="create-draft" type="button">Open Plan Lab</button></div>
+    </section>
+    <section class="section card" id="capacity-shortfall" aria-labelledby="shortfall-title">
+      <p class="label">Deadline Gap</p>
+      <h2 class="session-name" id="shortfall-title">At least 60 min short</h2>
+      <p class="label">By 15 December, 18:00</p>
+      <div class="metric line"><strong>Research synthesis</strong><span id="shortfall-task">60 min unscheduled</span></div>
+      <button class="text-button" id="try-study-time" type="button">Explore in Plan Lab</button>
     </section>
     <section class="section card" id="draft" aria-labelledby="draft-title" hidden>
-      <h2 id="draft-title" tabindex="-1">What-if draft</h2>
+      <h2 id="draft-title" tabindex="-1">Plan Lab draft</h2>
       <p class="label">Explore additional study time before applying it.</p>
       <p><label for="extra">Extra availability</label> · <output id="extra-value" for="extra">60 min</output></p>
       <input id="extra" type="range" min="0" max="90" value="60" step="30" aria-valuetext="60 minutes">
@@ -147,7 +223,7 @@
   </section>
 
   <dialog id="task-sheet" aria-labelledby="sheet-title">
-    <div class="line"><h2 id="sheet-title">New task</h2><button type="button" id="cancel-task">Cancel</button></div>
+    <div class="line"><h2 id="sheet-title">Quick Capture</h2><button type="button" id="cancel-task">Cancel</button></div>
     <form id="quick-add" class="section">
         <label for="task-name">Task name</label>
         <input id="task-name" maxlength="80" required>
@@ -158,6 +234,54 @@
         <label for="task-minutes" class="label">Estimated minutes</label>
         <input id="task-minutes" type="number" min="15" max="600" step="15" value="60" required>
         <div class="actions"><button class="primary" type="submit">Save task</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="first-plan-sheet" aria-labelledby="setup-sheet-title">
+    <div class="line"><h2 id="setup-sheet-title"></h2><button id="cancel-setup" type="button">Cancel</button></div>
+    <form id="setup-form" class="section">
+      <div id="setup-name-fields">
+        <label for="setup-name" id="setup-name-label">Course name</label>
+        <input id="setup-name" maxlength="80">
+      </div>
+      <div id="setup-task-fields" hidden>
+        <label class="label" for="setup-deadline">Due date</label>
+        <input id="setup-deadline" type="date" value="2026-12-16">
+        <label class="label" for="setup-estimate">Estimated minutes</label>
+        <input id="setup-estimate" type="number" min="1" max="600" value="60">
+      </div>
+      <div id="setup-time-fields" hidden>
+        <label class="label" for="setup-day">Day</label>
+        <select id="setup-day"><option>Tuesday</option><option>Monday</option><option>Wednesday</option><option>Thursday</option><option>Friday</option><option>Saturday</option><option>Sunday</option></select>
+        <label class="label" for="setup-start">Starts</label>
+        <input id="setup-start" type="time" value="18:00">
+        <label class="label" for="setup-end">Ends</label>
+        <input id="setup-end" type="time" value="19:00">
+      </div>
+      <div class="actions"><button class="primary" type="submit">Save</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="study-sheet" aria-labelledby="study-sheet-title">
+    <form id="study-progress">
+      <div class="line">
+        <button id="cancel-study" type="button">Cancel</button>
+        <h2 id="study-sheet-title">Study Log</h2>
+        <button id="save-study" type="submit" class="primary">Save</button>
+      </div>
+      <section class="plain-section">
+        <h3 class="session-name">Research synthesis</h3>
+        <div class="line metric">
+          <label for="study-minutes">Time studied (min)</label>
+          <div class="progress-stepper">
+            <button id="less-study" type="button" aria-label="Decrease time studied">−</button>
+            <input id="study-minutes" type="number" min="1" max="60" value="45" required>
+            <button id="more-study" type="button" aria-label="Increase time studied">+</button>
+          </div>
+        </div>
+        <div class="line"><span>Remaining after save</span><strong id="study-remaining">15 min</strong></div>
+      </section>
+      <p class="label section">Your approved schedule stays saved. Review Plan when you’re ready to adjust it.</p>
     </form>
   </dialog>
 
@@ -173,8 +297,13 @@
   const byId = id => document.getElementById(id);
   const tabs = [...document.querySelectorAll('[role="tab"]')];
   let coveredMinutes = 180;
-  const requiredMinutes = 240;
+  let requiredMinutes = 240;
+  let loggedStudyMinutes = 0;
   let pendingCount = 2;
+  const studyHistory = [];
+  const sampleToday = '2026-12-14';
+  let undoableSession;
+  let approvedSinceLog = false;
 
   function selectTab(selected, moveFocus = false) {
     for (const tab of tabs) {
@@ -185,8 +314,93 @@
       panel.hidden = !isSelected;
       panel.classList.toggle('entering', isSelected);
     }
+    byId('open-study-history').hidden = selected !== byId('tab-today');
     if (moveFocus) selected.focus();
   }
+
+  function renderStudyHistory() {
+    const hasEntries = studyHistory.length > 0;
+    byId('history-empty').hidden = hasEntries;
+    byId('history-total').hidden = !hasEntries;
+    const minutes = studyHistory.filter(entry => entry.date >= sampleToday && entry.date < '2026-12-21')
+      .reduce((total, entry) => total + entry.minutes, 0);
+    byId('history-minutes').textContent = minutes + ' min studied';
+    const days = byId('history-days');
+    days.replaceChildren();
+    const dates = [...new Set(studyHistory.map(entry => entry.date))].sort().reverse();
+    const dayFormat = new Intl.DateTimeFormat('en-US', {
+      weekday: 'long', month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC'
+    });
+    for (const date of dates) {
+      const section = document.createElement('section');
+      section.className = 'plain-section';
+      const heading = document.createElement('h2');
+      heading.textContent = dayFormat.format(new Date(date + 'T00:00:00Z'));
+      const list = document.createElement('ul');
+      list.className = 'schedule';
+      for (const entry of studyHistory.filter(entry => entry.date === date)) {
+        const row = document.createElement('li');
+        row.className = 'line';
+        const label = document.createElement('div');
+        const title = document.createElement('strong');
+        title.textContent = entry.title;
+        const course = document.createElement('div');
+        course.className = 'label';
+        course.textContent = entry.course;
+        const duration = document.createElement('span');
+        duration.className = 'label';
+        duration.textContent = entry.minutes + ' min';
+        label.append(title, course);
+        row.append(label, duration);
+        if (entry === undoableSession) {
+          const undo = document.createElement('button');
+          undo.type = 'button';
+          undo.className = 'text-button quiet-button';
+          undo.textContent = 'Undo latest log';
+          undo.addEventListener('click', () => undoStudyLog(entry, true));
+          row.append(undo);
+        }
+        list.append(row);
+      }
+      section.append(heading, list);
+      days.append(section);
+    }
+  }
+  const historyPreview = byId('study-history-preview');
+  byId('open-study-history').addEventListener('click', () => {
+    renderStudyHistory();
+    byId('today-agenda').hidden = true;
+    historyPreview.hidden = false;
+    historyPreview.classList.add('entering');
+    byId('history-heading').focus();
+  });
+  byId('back-from-history').addEventListener('click', () => {
+    historyPreview.hidden = true;
+    historyPreview.classList.remove('entering');
+    byId('today-agenda').hidden = false;
+    byId('open-study-history').focus();
+  });
+
+  function undoStudyLog(entry, inHistory) {
+    if (!entry || entry !== undoableSession || studyHistory[0] !== entry) return;
+    studyHistory.shift();
+    undoableSession = undefined;
+    loggedStudyMinutes = 0;
+    byId('undo-study-log').hidden = true;
+    byId('progress-confirmation').hidden = true;
+    byId('next-session').hidden = approvedSinceLog;
+    byId('later-title').parentElement.hidden = approvedSinceLog;
+    byId('capacity-title').closest('section').hidden = approvedSinceLog;
+    progressPreview.hidden = true;
+    approvedSections.forEach(section => { section.hidden = false; });
+    updateShortfall();
+    renderStudyHistory();
+    const result = byId(inHistory ? 'history-undo-result' : 'today-undo-result');
+    result.textContent = entry.minutes + ' min restored' + (approvedSinceLog ? ' · Review your plan' : '');
+    result.hidden = false;
+    byId(inHistory ? 'history-heading' : approvedSinceLog ? 'open-study-history' : 'log-study').focus();
+  }
+  byId('undo-study-log').addEventListener('click', () => undoStudyLog(undoableSession, false));
 
   tabs.forEach((tab, index) => {
     tab.addEventListener('click', () => selectTab(tab));
@@ -204,6 +418,88 @@
     byId('theme').setAttribute('aria-label', light ? 'Switch to dark mode' : 'Switch to light mode');
   });
   byId('open-plan').addEventListener('click', () => selectTab(byId('tab-plan'), true));
+  const progressPreview = byId('progress-preview');
+  const approvedSections = ['plan-title', 'timeline-title'].map(id => byId(id).closest('section'));
+  function updateShortfall() {
+    const gap = requiredMinutes - coveredMinutes;
+    byId('capacity-shortfall').hidden = gap <= 0 || !progressPreview.hidden || !byId('draft').hidden;
+    byId('shortfall-title').textContent = 'At least ' + gap + ' min short';
+    byId('shortfall-task').textContent = gap + ' min unscheduled';
+  }
+  byId('progress-review').addEventListener('click', () => {
+    byId('preview-task-remaining').textContent = remainingStudyText();
+    byId('preview-required').textContent = (requiredMinutes - loggedStudyMinutes) + ' min';
+    approvedSections.forEach(section => { section.hidden = true; });
+    progressPreview.hidden = false;
+    updateShortfall();
+    selectTab(byId('tab-plan'));
+    byId('progress-preview-title').focus();
+  });
+  function closeProgressPreview(message) {
+    progressPreview.hidden = true;
+    approvedSections.forEach(section => { section.hidden = false; });
+    updateShortfall();
+    byId('tab-plan').focus();
+    byId('feedback').textContent = message;
+  }
+  byId('discard-progress-preview').addEventListener('click', () => {
+    closeProgressPreview('Preview discarded. Your progress stays saved.');
+  });
+  byId('approve-progress-preview').addEventListener('click', () => {
+    approvedSinceLog = true;
+    requiredMinutes -= loggedStudyMinutes;
+    coveredMinutes = Math.min(coveredMinutes, requiredMinutes);
+    byId('plan-summary').textContent = coveredMinutes + ' of ' + requiredMinutes + ' min covered';
+    byId('scheduled-amount').textContent = coveredMinutes + ' min';
+    const gap = requiredMinutes - coveredMinutes;
+    byId('plan-status').textContent = gap ? gap + ' min short' : 'Workload covered';
+    byId('plan-status').classList.toggle('warning', gap > 0);
+    byId('progress-review').hidden = true;
+    closeProgressPreview('Updated plan approved.');
+  });
+  function remainingStudyText() {
+    const remaining = 60 - loggedStudyMinutes;
+    return remaining ? remaining + ' min remaining' : 'Task complete';
+  }
+  const studyInput = byId('study-minutes');
+  const studySheet = byId('study-sheet');
+  function showRemaining() {
+    const valid = studyInput.checkValidity();
+    byId('study-remaining').textContent = valid ? (60 - studyInput.valueAsNumber) + ' min' : '—';
+    byId('save-study').disabled = !valid;
+    byId('less-study').disabled = !valid || studyInput.valueAsNumber === 1;
+    byId('more-study').disabled = !valid || studyInput.valueAsNumber === 60;
+  }
+  byId('log-study').addEventListener('click', () => {
+    studyInput.value = '45';
+    showRemaining();
+    studySheet.showModal();
+  });
+  byId('cancel-study').addEventListener('click', () => studySheet.close());
+  byId('less-study').addEventListener('click', () => { studyInput.stepDown(); showRemaining(); });
+  byId('more-study').addEventListener('click', () => { studyInput.stepUp(); showRemaining(); });
+  studyInput.addEventListener('input', showRemaining);
+  byId('study-progress').addEventListener('submit', event => {
+    event.preventDefault();
+    if (!studyInput.checkValidity()) return;
+    loggedStudyMinutes = studyInput.valueAsNumber;
+    approvedSinceLog = false;
+    undoableSession = {
+      date: sampleToday, title: 'Research synthesis', course: 'Research Methods', minutes: loggedStudyMinutes
+    };
+    studyHistory.unshift(undoableSession);
+    byId('undo-study-log').hidden = false;
+    byId('today-undo-result').hidden = true;
+    byId('history-undo-result').hidden = true;
+    byId('progress-confirmation-title').textContent = loggedStudyMinutes + ' min logged';
+    byId('progress-confirmation-remaining').textContent = remainingStudyText();
+    studySheet.close();
+    byId('progress-confirmation').hidden = false;
+    byId('next-session').hidden = true;
+    byId('later-title').parentElement.hidden = true;
+    byId('capacity-title').closest('section').hidden = true;
+    byId('progress-review').focus();
+  });
   byId('today-add').addEventListener('click', () => {
     byId('task-sheet').showModal();
     byId('task-name').focus();
@@ -223,13 +519,19 @@
     byId('feedback').textContent = '';
     updateComparison();
     byId('draft').hidden = false;
+    updateShortfall();
     byId('create-draft').hidden = true;
     byId('draft-title').focus();
+  });
+  byId('try-study-time').addEventListener('click', () => {
+    byId('create-draft').click();
+    byId('extra').focus();
   });
   byId('extra').addEventListener('input', updateComparison);
 
   function closeDraft(message) {
     byId('draft').hidden = true;
+    updateShortfall();
     byId('create-draft').hidden = false;
     byId('create-draft').focus();
     byId('feedback').textContent = message;
@@ -264,6 +566,99 @@
     byId('feedback').textContent = 'Task added to the sample workload.';
   });
   const query = new URLSearchParams(location.search);
+  if (['1', 'ready'].includes(query.get('setup'))) {
+    const steps = [
+      ['Add a course', 'Start with one subject you’re studying.', 'Add course'],
+      ['Add your first task', 'Give it a deadline and an estimate of the time it needs.', 'Add task'],
+      ['Make time to study', 'Choose a weekly study window before your task’s deadline.', 'Set study time'],
+      ['Review your first plan', 'See what fits before approving a schedule.', 'Preview first plan']
+    ];
+    let step = query.get('setup') === 'ready' ? 3 : 0;
+    const sample = step === 3
+      ? { course: 'Research Methods', task: 'Research synthesis', minutes: '60', window: 'Tuesday · 18:00–19:00' }
+      : {};
+    const sheet = byId('first-plan-sheet');
+    const name = byId('setup-name');
+    const end = byId('setup-end');
+    const start = byId('setup-start');
+    const updateSetup = () => {
+      const [title, detail, action] = steps[step];
+      byId('setup-title').textContent = title;
+      byId('setup-detail').textContent = detail;
+      byId('setup-action').textContent = action;
+      byId('setup-progress').value = step;
+      byId('setup-count').textContent = step + ' of 3 steps complete';
+    };
+    for (const id of ['next-session','later-title','capacity-title']) byId(id).closest('section.card, article, section.plain-section').hidden = true;
+    for (const id of ['plan-title', 'timeline-title']) byId(id).closest('section').hidden = true;
+    byId('capacity-shortfall').hidden = true;
+    byId('today-add').hidden = true;
+    byId('first-plan').hidden = false;
+    updateSetup();
+    byId('setup-action').addEventListener('click', () => {
+      if (step === 3) {
+        byId('setup-preview-task').textContent = sample.task + ' · ' + sample.minutes + ' min';
+        byId('setup-preview-course').textContent = sample.course;
+        byId('setup-preview-window').textContent = sample.window;
+        byId('first-plan-preview').hidden = false;
+        selectTab(byId('tab-plan'));
+        byId('first-plan-preview-title').focus();
+        return;
+      }
+      byId('setup-sheet-title').textContent = steps[step][2];
+      byId('setup-name-label').textContent = step === 0 ? 'Course name' : 'Task name';
+      byId('setup-name-fields').hidden = step === 2;
+      byId('setup-task-fields').hidden = step !== 1;
+      byId('setup-time-fields').hidden = step !== 2;
+      name.required = step !== 2;
+      name.value = '';
+      byId('setup-deadline').required = step === 1;
+      byId('setup-estimate').required = step === 1;
+      start.required = end.required = step === 2;
+      name.setCustomValidity('');
+      end.setCustomValidity('');
+      sheet.showModal();
+    });
+    byId('cancel-setup').addEventListener('click', () => sheet.close());
+    name.addEventListener('input', () => name.setCustomValidity(''));
+    for (const field of [start, end]) field.addEventListener('input', () => end.setCustomValidity(''));
+    byId('setup-form').addEventListener('submit', event => {
+      event.preventDefault();
+      if (step < 2 && !name.value.trim()) {
+        name.setCustomValidity('Enter a name.');
+        name.reportValidity();
+        return;
+      }
+      if (step === 2 && start.value >= end.value) {
+        end.setCustomValidity('Choose an end time after the start.');
+        end.reportValidity();
+        return;
+      }
+      if (step === 0) sample.course = name.value.trim();
+      if (step === 1) {
+        sample.task = name.value.trim();
+        sample.minutes = byId('setup-estimate').value;
+      }
+      if (step === 2) sample.window = byId('setup-day').value + ' · ' + start.value + '–' + end.value;
+      step++;
+      sheet.close();
+      updateSetup();
+    });
+    byId('discard-first-plan').addEventListener('click', () => {
+      byId('first-plan-preview').hidden = true;
+      selectTab(byId('tab-today'), true);
+    });
+    byId('approve-first-plan').addEventListener('click', () => {
+      byId('first-plan-preview').hidden = true;
+      byId('first-plan').hidden = true;
+      byId('next-session').hidden = false;
+      byId('next-title').textContent = sample.task;
+      byId('next-session').querySelector('.session-time').textContent = sample.window;
+      byId('next-title').nextElementSibling.textContent = sample.course;
+      byId('log-study').hidden = true;
+      selectTab(byId('tab-today'), true);
+    });
+  }
   const palette = query.get('palette');
   if (['slate', 'rose', 'red', 'graphite'].includes(palette)) document.documentElement.dataset.palette = palette;
   const openingTab = { today: 'tab-today', plan: 'tab-plan', workload: 'tab-workload' }[query.get('screen')];
@@ -273,6 +668,39 @@
     byId(selected.getAttribute('aria-controls')).classList.remove('entering');
   }
   if (query.get('theme') === 'light') byId('theme').click();
+  if (['sample', 'empty'].includes(query.get('history')) && !byId('today').hidden) {
+    if (query.get('history') === 'sample') {
+      studyHistory.push(
+        {date: sampleToday, title: 'Research synthesis', course: 'Research Methods', minutes: 30},
+        {date: sampleToday, title: 'Studio critique notes', course: 'Visual Systems', minutes: 45},
+        {date: '2026-12-11', title: 'Outline literature review', course: 'Research Methods', minutes: 40}
+      );
+    }
+    byId('open-study-history').click();
+    historyPreview.classList.remove('entering');
+  }
+  if (query.get('scenario') === 'availability' && !byId('plan').hidden) {
+    byId('try-study-time').click();
+  }
+  if (['entry', 'saved', 'preview', 'undone', 'history-undo'].includes(query.get('study')) && !byId('today').hidden) {
+    byId('log-study').click();
+    studyInput.value = '30';
+    showRemaining();
+    if (query.get('study') !== 'entry') byId('study-progress').requestSubmit();
+    if (query.get('study') === 'saved') byId('progress-review').blur();
+    if (query.get('study') === 'undone') {
+      byId('undo-study-log').click();
+      byId('log-study').blur();
+    }
+    if (query.get('study') === 'history-undo') {
+      byId('open-study-history').click();
+      historyPreview.classList.remove('entering');
+    }
+    if (query.get('study') === 'preview') {
+      byId('progress-review').click();
+      byId('plan').classList.remove('entering');
+    }
+  }
 </script>
 </body>
 </html>

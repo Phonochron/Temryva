@@ -6,8 +6,8 @@ Temryva is an offline iPhone study planner for iOS 17 and later. Enter coursewor
 
 | Screen | What you can do |
 | --- | --- |
-| **Today** | See your next approved study session, later sessions, and plan coverage. |
-| **Plan** | Preview, approve, or discard a 14-day schedule. Use What-if to compare changes before applying them. |
+| **Today** | See upcoming sessions, log study time, and open Study History for dated entries and your weekly total. |
+| **Plan** | Preview, approve, or discard a 14-day schedule. Use Plan Lab to compare changes before applying them. |
 | **Workload** | Add tasks and courses. Set weekly availability and fixed commitments. |
 
 ## Try the app
@@ -16,7 +16,7 @@ Temryva is an offline iPhone study planner for iOS 17 and later. Enter coursewor
 flowchart LR
   W["Workload<br/>Add tasks and study time"] --> P["Plan<br/>Review the preview"]
   P -->|Approve| T["Today<br/>See the next session"]
-  P -->|"Try a change"| S["What-if<br/>Compare a draft"]
+  P -->|"Try a change"| S["Plan Lab<br/>Compare a draft"]
   S -->|Apply| T
   S -->|Discard| P
 ```

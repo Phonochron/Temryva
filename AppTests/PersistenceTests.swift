@@ -7,6 +7,37 @@ import XCTest
 
 @MainActor
 final class PersistenceTests: XCTestCase {
+  func testStudyProgressPersistsWithoutReplacingApproval() throws {
+    let configuration = ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none)
+    let container = try ModelContainer(for: StoredPlanner.self, configurations: configuration)
+    let store = try PlannerStore(container: container)
+    let course = Course(name: "Biology")
+    let task = AcademicTask(courseID: course.id, title: "Read chapter",
+                            deadline: .now.addingTimeInterval(86_400), minutes: 60)
+    var input = PlannerInput()
+    input.courses = [course]
+    input.tasks = [task]
+    try store.save(input: input)
+    let revision = store.state.revision
+    try store.approve(Scheduler.generate(input, context: store.planningContext()), input: input, revision: revision)
+    let approval = store.state.approvedPlan
+    try store.recordStudyProgress(taskID: task.id, minutes: 30, revision: revision)
+    XCTAssertEqual(store.state.input.tasks.first?.remainingMinutes, 30)
+    XCTAssertEqual(store.state.approvedPlan, approval)
+    let savedEntry = try XCTUnwrap(store.state.studyHistory.first)
+    XCTAssertEqual(savedEntry.taskTitle, "Read chapter")
+    XCTAssertEqual(savedEntry.courseName, "Biology")
+    XCTAssertEqual(savedEntry.minutes, 30)
+    XCTAssertThrowsError(try store.recordStudyProgress(taskID: task.id, minutes: 30, revision: revision))
+    XCTAssertThrowsError(try store.recordStudyProgress(taskID: task.id, minutes: 31, revision: store.state.revision))
+    XCTAssertEqual(store.state.studyHistory, [savedEntry])
+    XCTAssertEqual(try PlannerStore(container: container).state, store.state)
+    input.tasks.removeAll()
+    input.courses.removeAll()
+    try store.save(input: input)
+    XCTAssertEqual(try PlannerStore(container: container).state.studyHistory, [savedEntry])
+  }
+
   func testInvalidInputAndStaleApprovalPreserveApprovedSnapshot() throws {
     let configuration = ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none)
     let container = try ModelContainer(for: StoredPlanner.self, configurations: configuration)
@@ -57,6 +88,43 @@ final class PersistenceTests: XCTestCase {
     XCTAssertEqual(try PlannerStore(container: container).state.input, input)
   }
 
+  func testUndoLatestStudyLogRestoresWorkloadOnceAfterReload() throws {
+    let configuration = ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none)
+    let container = try ModelContainer(for: StoredPlanner.self, configurations: configuration)
+    let store = try PlannerStore(container: container)
+    let course = Course(name: "Biology")
+    let task = AcademicTask(courseID: course.id, title: "Review", deadline: .now.addingTimeInterval(86_400), minutes: 60)
+    var input = PlannerInput()
+    input.courses = [course]
+    input.tasks = [task]
+    try store.save(input: input)
+    let report = Scheduler.generate(input, context: store.planningContext())
+    try store.approve(report, input: input, revision: store.state.revision)
+    let approval = store.state.approvedPlan
+    let earlier = try store.recordStudyProgress(taskID: task.id, minutes: 10, revision: store.state.revision)
+    let latest = try store.recordStudyProgress(taskID: task.id, minutes: 50, revision: store.state.revision)
+
+    let reopened = try PlannerStore(container: container)
+    XCTAssertEqual(reopened.undoableStudyLog?.id, latest.id)
+    XCTAssertThrowsError(try reopened.undoStudyProgress(entryID: earlier.id))
+    try reopened.undoStudyProgress(entryID: latest.id)
+    XCTAssertEqual(reopened.state.input.tasks.first?.remainingMinutes, 50)
+    XCTAssertEqual(reopened.state.studyHistory, [earlier])
+    XCTAssertEqual(reopened.state.approvedPlan, approval)
+    XCTAssertNil(reopened.undoableStudyLog)
+    XCTAssertThrowsError(try reopened.undoStudyProgress(entryID: latest.id))
+    XCTAssertEqual(try PlannerStore(container: container).state, reopened.state)
+
+    let newLog = try reopened.recordStudyProgress(taskID: task.id, minutes: 10, revision: reopened.state.revision)
+    var edited = reopened.state.input
+    edited.tasks[0].remainingMinutes = 25
+    try reopened.save(input: edited)
+    let editedState = reopened.state
+    XCTAssertNil(reopened.undoableStudyLog)
+    XCTAssertThrowsError(try reopened.undoStudyProgress(entryID: newLog.id))
+    XCTAssertEqual(reopened.state, editedState)
+  }
+
   func testReadOnlyStoreRejectsScenarioSaveAndRetainsDiskState() throws {
     let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -68,7 +136,11 @@ final class PersistenceTests: XCTestCase {
       let store = try PlannerStore(container: container)
       var draft = ScenarioDraft(state: store.state, context: store.planningContext())
       draft.input.courses = [Course(name: "Read-only fixture")]
+      draft.input.tasks = [AcademicTask(courseID: draft.input.courses[0].id, title: "Practice",
+                                       deadline: .now.addingTimeInterval(86_400), minutes: 30)]
       try store.apply(draft)
+      try store.recordStudyProgress(
+        taskID: draft.input.tasks[0].id, minutes: 10, revision: store.state.revision)
       return store.state
     }()
 
@@ -79,6 +151,10 @@ final class PersistenceTests: XCTestCase {
     var draft = ScenarioDraft(state: baseline, context: store.planningContext())
     draft.input.courses[0].name = "Failed write"
     XCTAssertThrowsError(try store.apply(draft))
+    let task = try XCTUnwrap(baseline.input.tasks.first)
+    XCTAssertThrowsError(try store.recordStudyProgress(taskID: task.id, minutes: 10, revision: baseline.revision))
+    let entry = try XCTUnwrap(store.undoableStudyLog)
+    XCTAssertThrowsError(try store.undoStudyProgress(entryID: entry.id))
     XCTAssertEqual(store.state, baseline)
     let reopened = try ModelContainer(for: StoredPlanner.self, configurations: readOnly)
     XCTAssertEqual(try PlannerStore(container: reopened).state, baseline)

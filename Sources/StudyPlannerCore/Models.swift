@@ -100,6 +100,11 @@ public enum Feasibility: String, Codable, Sendable {
   case invalidInput = "Invalid Input"
 }
 
+public struct DeadlineShortfall: Codable, Equatable, Sendable {
+  public let deadline: Date
+  public let minutes: Int
+}
+
 public struct SchedulerReport: Codable, Equatable, Sendable {
   public var context: PlanningContext
   public var horizonEnd: Date
@@ -113,6 +118,7 @@ public struct SchedulerReport: Codable, Equatable, Sendable {
   public var atRiskTasks = 0
   public var outsideHorizonTasks = 0
   public var explanations: [String] = []
+  public var nextDeadlineShortfall: DeadlineShortfall? = nil
 }
 
 public struct ApprovedPlan: Codable, Equatable, Sendable {
@@ -131,10 +137,48 @@ public struct ApprovedPlan: Codable, Equatable, Sendable {
   }
 }
 
+public struct StudyLogEntry: Identifiable, Codable, Equatable, Sendable {
+  public let id: UUID
+  public let taskTitle: String
+  public let courseName: String?
+  public let loggedAt: Date
+  public let minutes: Int
+  public let taskID: UUID?
+  public let savedRevision: Int?
+
+  public init(
+    taskTitle: String, courseName: String?, loggedAt: Date, minutes: Int,
+    taskID: UUID? = nil, savedRevision: Int? = nil
+  ) {
+    id = UUID()
+    self.taskTitle = taskTitle
+    self.courseName = courseName
+    self.loggedAt = loggedAt
+    self.minutes = minutes
+    self.taskID = taskID
+    self.savedRevision = savedRevision
+  }
+}
+
 public struct PlannerState: Codable, Equatable, Sendable {
   public var input = PlannerInput()
   public var timeZoneID = TimeZone.current.identifier
   public var revision = 0
   public var approvedPlan: ApprovedPlan?
+  // Omit the field until the first log so older snapshots retain their original shape.
+  private var recordedStudy: [StudyLogEntry]?
+  public var studyHistory: [StudyLogEntry] { recordedStudy ?? [] }
+  public var latestStudyLog: StudyLogEntry? { recordedStudy?.last }
+
   public init() {}
+
+  public mutating func appendStudyLog(_ entry: StudyLogEntry) {
+    if recordedStudy == nil { recordedStudy = [entry] }
+    else { recordedStudy?.append(entry) }
+  }
+
+  public mutating func removeLatestStudyLog() {
+    _ = recordedStudy?.popLast()
+    if recordedStudy?.isEmpty == true { recordedStudy = nil }
+  }
 }

@@ -18,8 +18,9 @@
 ## Information architecture
 
 - **Today** shows the next scheduled session first, followed by two upcoming study blocks and plan coverage. The title, course, and actual start and end time lead the session card. Empty and stale schedules guide the user to the action that resolves them.
-- **Plan** contains the schedule, feasibility explanation, and approval. What-if starts here with the same planning instant as its baseline, and retains explicit Apply and Discard actions.
-- **Workload** shows the three nearest incomplete deadlines above its editors. Quick Add is a toolbar action on Today and Workload. It saves a complete task with its course, deadline, and estimate through existing validation. If there is no course yet, the action opens Courses first.
+- **Plan** contains the schedule, feasibility explanation, and approval. Plan Lab starts here with the same planning instant as its baseline, and retains explicit Apply and Discard actions.
+- **Workload** shows the three nearest incomplete deadlines above its editors. Quick Capture is a toolbar action on Today and Workload. It saves a complete task with its course, deadline, and estimate through existing validation. If there is no course yet, the action opens Courses first.
+- **Study History** opens from the Today toolbar. A single weekly total leads a list of dated sessions. A native navigation push and system list carry the transition and scrolling. [Study History preview](interface-preview.html?screen=today&history=sample)
 - **Settings** moves into a toolbar destination. The planning time zone and privacy information remain available.
 
 The session uses a flat iOS grouped surface with system label colors and a separator. Copper is reserved for plan actions and progress. Feasibility states use their own symbols and text. The HTML uses browser font fallbacks and fictional data. Standard navigation can adopt the platform appearance on newer iOS when built with the latest SDK. [Apple Liquid Glass adoption](https://developer.apple.com/documentation/TechnologyOverviews/adopting-liquid-glass)
@@ -41,7 +42,7 @@ The native copper accent has light, dark, and increased-contrast variants. The b
 ## Motion and performance
 
 - Use default system navigation and sheet motion. Start with a roughly 200–250 ms smooth spring for a capacity value or progress change. Animate the state change once and suppress custom movement under Reduce Motion. [Apple HIG motion](https://developer.apple.com/design/human-interface-guidelines/motion) · [SwiftUI spring animation](https://developer.apple.com/videos/play/wwdc2023/10156/)
-- The previous Planner generated a report synchronously before publishing its preview. What-if could generate the same proposal repeatedly while building a comparison. The redesign calculates from captured input off the main actor. Planner checks the request and revision before publishing. What-if reuses the evaluated report for comparison and Apply, and a direct draft edit invalidates it.
+- The previous Planner generated a report synchronously before publishing its preview. Plan Lab could generate the same proposal repeatedly while building a comparison. The redesign calculates from captured input off the main actor. Planner checks the request and revision before publishing. Plan Lab reuses the evaluated report for comparison and Apply, and a direct draft edit invalidates it.
 - Preview speed and animation smoothness have separate checks. Use a Release build on a physical iPhone and profile taps, scrolls, tab switches and scenario edits with the SwiftUI and Hitches instruments. Compare the same 100-task fixture before and after. Test both appearances, VoiceOver, largest Dynamic Type, and Reduce Motion. The existing largest-text clipping gate remains open. [Apple SwiftUI performance guide](https://developer.apple.com/documentation/Xcode/understanding-and-improving-swiftui-performance)
 
 The native redesign was approved with iOS 17 as the deployment minimum. The existing Field Notes design and Phase 7 evidence remain available for comparison. The redesigned build, accessibility audit, and physical-device motion measurements still need verification.

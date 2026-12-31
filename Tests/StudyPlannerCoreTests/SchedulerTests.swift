@@ -45,6 +45,7 @@ final class SchedulerTests: XCTestCase {
     let report = Scheduler.generate(input, context: context)
     XCTAssertEqual(report.availableMinutes, 120)
     XCTAssertEqual(report.unscheduledMinutes, 60)
+    XCTAssertNil(report.nextDeadlineShortfall)
     XCTAssertEqual(report.status, .needsAdjustment)
   }
 
@@ -167,6 +168,8 @@ final class SchedulerTests: XCTestCase {
     let report = Scheduler.generate(input, context: context)
     XCTAssertEqual(report.status, .overCapacity)
     XCTAssertEqual(report.unscheduledMinutes, 60)
+    XCTAssertEqual(report.nextDeadlineShortfall?.deadline, input.tasks[0].deadline)
+    XCTAssertEqual(report.nextDeadlineShortfall?.minutes, 60)
     XCTAssertTrue(report.sessions.allSatisfy { $0.start >= start.addingTimeInterval(3600) })
   }
 
@@ -174,12 +177,15 @@ final class SchedulerTests: XCTestCase {
     let report = Scheduler.generate(fixture(minutes: 20), context: context)
     XCTAssertEqual(report.status, .needsAdjustment)
     XCTAssertEqual(report.unscheduledMinutes, 20)
+    XCTAssertNil(report.nextDeadlineShortfall)
   }
 
   func testOverdueOutsideHorizonAndInvalidInput() {
     var input = fixture()
     input.tasks[0].deadline = start.addingTimeInterval(-60)
-    XCTAssertEqual(Scheduler.generate(input, context: context).sessions.count, 0)
+    let overdue = Scheduler.generate(input, context: context)
+    XCTAssertEqual(overdue.sessions.count, 0)
+    XCTAssertNil(overdue.nextDeadlineShortfall)
     input.tasks[0].deadline = start.addingTimeInterval(15 * 86400)
     let outside = Scheduler.generate(input, context: context)
     XCTAssertEqual(outside.outsideHorizonTasks, 1)
@@ -222,6 +228,21 @@ final class SchedulerTests: XCTestCase {
     state.approvedPlan = ApprovedPlan(input: state.input, report: report, revision: 0)
     XCTAssertEqual(
       state, try JSONDecoder().decode(PlannerState.self, from: JSONEncoder().encode(state)))
+  }
+
+  func testStudyHistoryKeepsLegacySnapshotCompatible() throws {
+    let legacy = Data(#"{"input":{"courses":[],"tasks":[],"availability":[],"commitments":[]},"timeZoneID":"UTC","revision":4}"#.utf8)
+    var state = try JSONDecoder().decode(PlannerState.self, from: legacy)
+    XCTAssertTrue(state.studyHistory.isEmpty)
+    let encoder = JSONEncoder()
+    encoder.outputFormatting = .sortedKeys
+    XCTAssertEqual(
+      try encoder.encode(state),
+      Data(#"{"input":{"availability":[],"commitments":[],"courses":[],"tasks":[]},"revision":4,"timeZoneID":"UTC"}"#.utf8))
+    let entry = StudyLogEntry(taskTitle: "Revision", courseName: "Biology", loggedAt: start, minutes: 30)
+    state.appendStudyLog(entry)
+    let reopened = try JSONDecoder().decode(PlannerState.self, from: encoder.encode(state))
+    XCTAssertEqual(reopened.studyHistory, [entry])
   }
 
   func testGeneratedScheduleInvariants() {

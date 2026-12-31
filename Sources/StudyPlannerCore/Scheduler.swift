@@ -77,11 +77,20 @@ public enum Scheduler {
     }
     result.requiredMinutes = tasks.reduce(0) { $0 + $1.remainingMinutes }
     var cumulative = 0
+    var upcomingWork = 0
     var provenOverload = false
     for task in tasks {
       cumulative += task.remainingMinutes
       let minutesBeforeDeadline = capacity.reduce(0) {
         $0 + max(0, Int(min($1.end, task.deadline).timeIntervalSince($1.start) / 60))
+      }
+      if task.deadline > context.start {
+        upcomingWork += task.remainingMinutes
+        let gap = upcomingWork - minutesBeforeDeadline
+        if gap > 0,
+          result.nextDeadlineShortfall == nil || result.nextDeadlineShortfall?.deadline == task.deadline {
+          result.nextDeadlineShortfall = DeadlineShortfall(deadline: task.deadline, minutes: gap)
+        }
       }
       if cumulative > minutesBeforeDeadline {
         provenOverload = true

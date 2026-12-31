@@ -5,6 +5,7 @@ struct ReportView: View {
   let report: SchedulerReport
   let input: PlannerInput
   var stateLabel = "Scenario preview"
+  var availabilityStore: PlannerStore? = nil
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var visibleProgress = 0.0
 
@@ -63,6 +64,9 @@ struct ReportView: View {
         Text(stateLabel).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
       }
     }
+    if let availabilityStore, let gap = report.nextDeadlineShortfall {
+      shortfallSection(gap, store: availabilityStore)
+    }
     if !report.explanations.isEmpty {
       Section("Explanation") {
         ForEach(Array(report.explanations.enumerated()), id: \.offset) { _, text in Text(text) }
@@ -82,6 +86,48 @@ struct ReportView: View {
             sessionRow(session)
           }
         }
+      }
+    }
+  }
+
+  private func shortfallSection(_ gap: DeadlineShortfall, store: PlannerStore) -> some View {
+    let scheduled = Dictionary(grouping: report.sessions, by: \.taskID)
+      .mapValues { $0.reduce(0) { $0 + $1.minutes } }
+    let affected = input.tasks.filter {
+      $0.deadline > report.context.start && $0.deadline <= gap.deadline
+        && $0.remainingMinutes > scheduled[$0.id, default: 0]
+    }.sorted { $0.deadline < $1.deadline }
+
+    return Section("Deadline Gap") {
+      VStack(alignment: .leading, spacing: 6) {
+        Text("At least \(gap.minutes) min short")
+          .font(.system(.title2, design: .serif).monospacedDigit())
+          .accessibilityAddTraits(.isHeader)
+        Text("By \(display(gap.deadline))")
+          .font(.subheadline)
+          .foregroundStyle(.secondary)
+      }
+      .fixedSize(horizontal: false, vertical: true)
+
+      ForEach(affected.prefix(3)) { task in
+        VStack(alignment: .leading, spacing: 4) {
+          Text(task.title).font(.headline)
+          Text("\(task.remainingMinutes - scheduled[task.id, default: 0]) min unscheduled")
+            .font(.subheadline)
+            .foregroundStyle(.secondary)
+        }
+        .accessibilityElement(children: .combine)
+      }
+      if affected.count > 3 {
+        Text("See Explanation for the other affected tasks.")
+          .font(.subheadline)
+          .foregroundStyle(.secondary)
+      }
+      NavigationLink {
+        ScenarioView(store: store, availabilityContext: report.context)
+      } label: {
+        Label("Explore in Plan Lab", systemImage: "clock.badge.plus")
+          .foregroundStyle(PlannerAppearance.accent)
       }
     }
   }

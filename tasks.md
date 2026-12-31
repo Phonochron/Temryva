@@ -65,6 +65,13 @@ Phase 6 functional tasks were verified through domain, hosted and UI evidence. L
 - Test navigation, draft behavior, the largest accessibility text size, both appearances, and Reduce Motion on a simulator. Profile scheduling and animation on a physical device.
 - See the [research and interactive concept](docs/design/interface-design.md).
 
+## T7-004 Add Study History
+
+- Status **Implemented locally. Native verification pending.**
+- Requirements FR-WORK-001, NFR-DATA-001, NFR-A11Y-001. Constitution C06, C07, C10.
+- Check the Today route, empty state, date grouping, and current-week total. Verify a saved entry survives reload and a rejected or failed save changes neither history nor workload.
+- Verify Undo from Today and Study History. Cover reload, a stale revision, a duplicate Undo, and a failed write.
+
 ## T8-001 Expand functional and device regression
 
 - Phase 8. Status **Not started**.

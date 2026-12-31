@@ -11,7 +11,7 @@
 1. Open `Temryva.xcodeproj` and select the **Temryva** scheme.
 2. Select an iPhone simulator with iOS 17 or later and run the app.
 3. In **Workload**, add a fictional course, task, and weekly study window. Open **Plan**, generate a preview, and approve it.
-4. Confirm that **Today** shows the approved session. In **Plan**, open **What-if**, make a change, and discard it. Confirm that the approved schedule stays intact.
+4. Confirm that **Today** shows the approved session. In **Plan**, open **Plan Lab**, make a change, and discard it. Confirm that the approved schedule stays intact.
 
 ## Preview an iOS build from Windows
 

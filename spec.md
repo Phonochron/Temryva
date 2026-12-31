@@ -12,7 +12,25 @@ The intended users are students managing multiple courses and deadlines. They ne
 
 - **MVP-01 Academic Workload Management.** Open Workload to edit courses, tasks, weekly windows, or commitments. Each editor offers Save and Cancel.
 - **MVP-02 Adaptive Study Planning.** Open Plan to generate a 14-calendar-day preview, inspect feasibility and sessions, then approve or discard. Today shows the next session and workload coverage for a current approved plan. Change the planning time zone from the Settings toolbar.
-- **MVP-03 What-if Scenario Analysis.** Open What-if from Plan, create a draft, edit proposed inputs, compare baseline and proposed metrics, then Apply or Discard.
+- **MVP-03 Plan Lab.** Open Plan Lab from Plan, create a draft, edit proposed inputs, compare baseline and proposed metrics, then Apply or Discard.
+
+### First Schedule
+
+Before a first approval, Today shows the next missing input: course, pending task, or weekly study availability. Each step opens the existing focused editor and advances only after a successful Save. When inputs are ready, **Preview first plan** generates an unsaved preview. Approval ends setup.
+
+### Study Log
+
+Today lets students log time against the next or current approved session. Saving reduces the task's remaining workload and shows the task name and remaining minutes. **Preview updated plan** generates a fresh draft from the saved workload. Approving replaces the previous plan. Discarding keeps the previous plan and the logged progress. A draft time entry makes no changes until Save.
+
+### Study History
+
+Open Study History from Today to see saved Study Log entries grouped by date, newest first, with the total minutes for the current calendar week. Both use the planning time zone. A successful log saves its duration, title, course, and recording date with the workload update. Entries keep their original labels after a task is renamed or removed. Earlier planner files open with an empty history for sessions recorded before this feature.
+
+**Undo log** is available on the latest Study Log confirmation and in Study History while the planner revision still matches the saved log. Undo removes that entry and restores the task’s remaining time together. It invalidates any unsaved schedule calculated from the log and retains the approved plan.
+
+### Deadline Gap
+
+When the scheduler proves a shortfall before an upcoming deadline, Plan shows the earliest affected deadline, the minimum extra time needed, and tasks still unscheduled in that period. **Explore in Plan Lab** opens Plan Lab with a draft and the availability editor. Changes stay in the draft until Apply. Passed deadlines and placement constraints alone do not produce this guidance.
 
 ## Non-goals
 
